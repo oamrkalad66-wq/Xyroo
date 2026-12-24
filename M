@@ -35,6 +35,41 @@ local Stats             = game:GetService("Stats")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui   = LocalPlayer:WaitForChild("PlayerGui")
 
+--------------------------------------------------------------------
+-- WAIT FOR GAME TO LOAD
+--------------------------------------------------------------------
+local function waitForGame()
+    local timeout = 30
+    local start = tick()
+    
+    -- Wait for character
+    repeat task.wait(0.3) until LocalPlayer.Character or (tick() - start > timeout)
+    
+    -- Wait for Data
+    local data = LocalPlayer:FindFirstChild("Data")
+    local t = 0
+    while not data and t < 15 do
+        task.wait(0.4)
+        data = LocalPlayer:FindFirstChild("Data")
+        t = t + 0.4
+    end
+    
+    -- Wait for Remotes / Modules
+    local remotes = ReplicatedStorage:FindFirstChild("Remotes") or ReplicatedStorage:FindFirstChild("Modules")
+    t = 0
+    while not remotes and t < 10 do
+        task.wait(0.4)
+        remotes = ReplicatedStorage:FindFirstChild("Remotes") or ReplicatedStorage:FindFirstChild("Modules")
+        t = t + 0.4
+    end
+    
+    task.wait(1.5) -- extra safety
+    print("[Ultimate] Game loaded, starting...")
+end
+
+waitForGame()
+
+
 shared = shared or {}
 shared.SESSION = (shared.SESSION or 0) + 1
 local SESSION_ID = shared.SESSION
