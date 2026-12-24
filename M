@@ -1,4 +1,3 @@
---!strict
 --[[
     ═══════════════════════════════════════════════════════════════
     BLOX FRUITS ULTIMATE CONTROLLER
@@ -83,32 +82,24 @@ local Config = {
 }
 
 local State = {
-    ActiveTarget    = nil :: Model?,
-    TweenHandle     = nil :: Tween?,
-    HitId           = "WAIT",
+    ActiveTarget    = nil= nil= "WAIT",
     Hopping         = false,
     CurrentSea      = 1,
     Level           = 1,
-    BodyVelocity    = nil :: BodyVelocity?,
-    Connections     = {} :: {RBXScriptConnection},
-    ESPFolder       = nil :: Folder?,
-    LastQuestTick   = 0,
+    BodyVelocity    = nil= {}= nil= 0,
     LastBusoTick    = 0,
     LastKenTick     = 0,
     LastAttackTick  = 0,
     LastSkillTick   = 0,
-    FarmThread      = nil :: thread?,
-    WatchdogAlive   = true,
-    CurrentQuest    = nil :: any,
-    CurrentBoss     = nil :: any,
-    FPS             = 0,
+    FarmThread      = nil= true,
+    CurrentQuest    = nil= nil= 0,
     Ping            = 0,
 }
 
 --------------------------------------------------------------------
 -- UTILS
 --------------------------------------------------------------------
-local function safeDestroy(inst: Instance?)
+local function safeDestroy(inst)
     if inst and inst.Parent then
         pcall(function() inst:Destroy() end)
     end
@@ -121,7 +112,7 @@ local function disconnectAll()
     table.clear(State.Connections)
 end
 
-local function addConn(c: RBXScriptConnection)
+local function addConn(c)
     table.insert(State.Connections, c)
     return c
 end
@@ -132,10 +123,7 @@ end
 
 local function getHRP(): BasePart?
     local c = getCharacter()
-    return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
-end
-
-local function getHumanoid(): Humanoid?
+    return c and c:FindFirstChild("HumanoidRootPart")(): Humanoid?
     local c = getCharacter()
     return c and c:FindFirstChildOfClass("Humanoid")
 end
@@ -199,17 +187,9 @@ shared.UnloadScript = Unload
 --------------------------------------------------------------------
 -- FULL QUEST DATABASE (Sea 1 / 2 / 3)
 --------------------------------------------------------------------
-type QuestEntry = {
-    minLv: number,
-    maxLv: number?,
-    questId: string,
-    tier: number,
-    mob: string,
-    island: string,
-    pos: Vector3,
-}
 
-local QuestDB: {[number]: {QuestEntry}} = {
+
+local QuestDB{[number]: {QuestEntry}} = {
     [1] = {
         {minLv=1,   maxLv=9,   questId="BanditQuest1",   tier=1, mob="Bandit",              island="Starter",           pos=Vector3.new(1161,17,1412)},
         {minLv=10,  maxLv=14,  questId="BanditQuest1",   tier=2, mob="Bandit",              island="Starter",           pos=Vector3.new(1161,17,1412)},
@@ -301,10 +281,10 @@ local QuestDB: {[number]: {QuestEntry}} = {
     },
 }
 
-local function getQuestForLevel(sea: number, level: number): QuestEntry?
+local function getQuestForLevel(sea, level): QuestEntry?
     local list = QuestDB[sea]
     if not list then return nil end
-    local best: QuestEntry? = nil
+    local best= nil
     for _, q in ipairs(list) do
         if level >= q.minLv and (not q.maxLv or level <= q.maxLv) then
             best = q
@@ -318,9 +298,9 @@ end
 --------------------------------------------------------------------
 -- BOSS DATABASE
 --------------------------------------------------------------------
-type BossEntry = {name: string, sea: number, minLv: number, pos: Vector3}
 
-local BossDB: {BossEntry} = {
+
+local BossDB= {
     {name="The Gorilla King",     sea=1, minLv=20,   pos=Vector3.new(-1600,40,150)},
     {name="Bobby",                sea=1, minLv=55,   pos=Vector3.new(-1145,20,3850)},
     {name="Yeti",                 sea=1, minLv=110,  pos=Vector3.new(1200,20,-1400)},
@@ -349,8 +329,8 @@ local BossDB: {BossEntry} = {
     {name="Cake Queen",           sea=3, minLv=2200, pos=Vector3.new(-16220,20,520)},
 }
 
-local function getBossForLevel(sea: number, level: number): BossEntry?
-    local best: BossEntry? = nil
+local function getBossForLevel(sea, level): BossEntry?
+    local best= nil
     for _, b in ipairs(BossDB) do
         if b.sea == sea and level >= b.minLv then
             best = b
@@ -419,7 +399,7 @@ local function detectSea(): number
 end
 State.CurrentSea = detectSea()
 
-local function ensureBodyVelocity(hrp: BasePart)
+local function ensureBodyVelocity(hrp)
     if State.BodyVelocity and State.BodyVelocity.Parent == hrp then return end
     safeDestroy(State.BodyVelocity)
     local bv = Instance.new("BodyVelocity")
@@ -430,7 +410,7 @@ local function ensureBodyVelocity(hrp: BasePart)
     State.BodyVelocity = bv
 end
 
-local function setCollision(char: Model, on: boolean)
+local function setCollision(char, on)
     for _, p in ipairs(char:GetDescendants()) do
         if p:IsA("BasePart") then
             p.CanCollide = on
@@ -438,7 +418,7 @@ local function setCollision(char: Model, on: boolean)
     end
 end
 
-local function tweenMove(goal: Vector3, lookAt: Vector3?, force: boolean?)
+local function tweenMove(goal, lookAt, force)
     local hrp = getHRP()
     local char = getCharacter()
     if not hrp or not char then return end
@@ -476,17 +456,14 @@ end))
 --------------------------------------------------------------------
 -- COMBAT SYSTEM
 --------------------------------------------------------------------
-local RegisterAttack: RemoteEvent? = nil
-local RegisterHit: RemoteEvent? = nil
+local RegisterAttack= nil
+local RegisterHit= nil
 
 pcall(function()
     local mod = ReplicatedStorage:FindFirstChild("Modules")
     local net = mod and mod:FindFirstChild("Net")
     if net then
-        RegisterAttack = net:FindFirstChild("RE/RegisterAttack") :: RemoteEvent?
-        RegisterHit    = net:FindFirstChild("RE/RegisterHit") :: RemoteEvent?
-    end
-end)
+        RegisterAttack = net:FindFirstChild("RE/RegisterAttack")= net:FindFirstChild("RE/RegisterHit"))
 
 pcall(function()
     local mt = getrawmetatable(game)
@@ -553,8 +530,7 @@ local function doFastAttack()
             if #targets >= Config.MaxTargets then break end
             if m:IsA("Model") then
                 local hum = m:FindFirstChildOfClass("Humanoid")
-                local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
-                if hum and hum.Health > 0 and root and (hrp.Position - root.Position).Magnitude <= Config.HitRange then
+                local root = m:FindFirstChild("HumanoidRootPart").Health > 0 and root and (hrp.Position - root.Position).Magnitude <= Config.HitRange then
                     table.insert(targets, m)
                 end
             end
@@ -620,7 +596,7 @@ end
 --------------------------------------------------------------------
 -- QUEST / MOB HELPERS
 --------------------------------------------------------------------
-local function startQuest(qid: string, tier: number)
+local function startQuest(qid, tier)
     if tick() - State.LastQuestTick < 2.5 then return end
     State.LastQuestTick = tick()
     pcall(function()
@@ -632,21 +608,20 @@ local function startQuest(qid: string, tier: number)
     end)
 end
 
-local function findNearestMob(name: string): Model?
+local function findNearestMob(name): Model?
     local folder = Workspace:FindFirstChild("Enemies")
     if not folder then return nil end
     local hrp = getHRP()
     if not hrp then return nil end
 
-    local best: Model? = nil
+    local best= nil
     local bestD = math.huge
     local bestHP = math.huge
 
     for _, m in ipairs(folder:GetChildren()) do
         if m:IsA("Model") and m.Name == name then
             local hum = m:FindFirstChildOfClass("Humanoid")
-            local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
-            if hum and hum.Health > 0 and root then
+            local root = m:FindFirstChild("HumanoidRootPart").Health > 0 and root then
                 local d = (hrp.Position - root.Position).Magnitude
                 if Config.MasteryMode then
                     -- prefer lower HP for mastery
@@ -667,20 +642,16 @@ local function findNearestMob(name: string): Model?
     return best
 end
 
-local function bringMobs(primary: Model, name: string)
+local function bringMobs(primary, name)
     if not Config.MobBring then return end
     local folder = Workspace:FindFirstChild("Enemies")
     if not folder then return end
-    local proot = primary:FindFirstChild("HumanoidRootPart") :: BasePart?
-    if not proot then return end
-
-    local n = 0
+    local proot = primary:FindFirstChild("HumanoidRootPart")= 0
     for _, m in ipairs(folder:GetChildren()) do
         if n >= 12 then break end
         if m:IsA("Model") and m.Name == name and m ~= primary then
             local hum = m:FindFirstChildOfClass("Humanoid")
-            local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
-            if hum and hum.Health > 0 and root and not root.Anchored then
+            local root = m:FindFirstChild("HumanoidRootPart").Health > 0 and root and not root.Anchored then
                 pcall(function()
                     root.CFrame = proot.CFrame + Vector3.new(math.random(-6,6), 0, math.random(-6,6))
                 end)
@@ -709,7 +680,7 @@ local function clearESP()
     end
 end
 
-local function makeESP(part: BasePart, txt: string, col: Color3)
+local function makeESP(part, txt, col)
     ensureESPFolder()
     local hl = Instance.new("Highlight")
     hl.Adornee = part.Parent
@@ -737,7 +708,7 @@ local function makeESP(part: BasePart, txt: string, col: Color3)
 end
 
 local lastScan = 0
-local nearestFruitPos: Vector3? = nil
+local nearestFruitPos= nil
 
 local function scanWorld()
     if tick() - lastScan < 1.0 then return end
@@ -759,7 +730,7 @@ local function scanWorld()
                     if h then
                         local d = (hrp.Position - h.Position).Magnitude
                         if Config.FruitESP then
-                            makeESP(h :: BasePart, n .. "  " .. math.floor(d), Color3.fromRGB(0, 255, 140))
+                            makeESP(h.. "  " .. math.floor(d), Color3.fromRGB(0, 255, 140))
                         end
                         if d < closestDist then
                             closestDist = d
@@ -789,7 +760,7 @@ local function autoStore()
     pcall(function()
         local char = getCharacter()
         local bag  = LocalPlayer:FindFirstChild("Backpack")
-        local function store(cont: Instance)
+        local function store(cont)
             for _, t in ipairs(cont:GetChildren()) do
                 if t:IsA("Tool") and (t.Name:find("Fruit") or t:GetAttribute("OriginalName")) then
                     local r = ReplicatedStorage:FindFirstChild("Remotes")
@@ -814,7 +785,7 @@ local SEA_TO_PLACE = {
     [3] = 7449423635,
 }
 
-local function httpGet(url: string): string?
+local function httpGet(url): string?
     local ok, res = pcall(function()
         if syn and syn.request then
             return syn.request({Url = url, Method = "GET"}).Body
@@ -829,7 +800,7 @@ local function httpGet(url: string): string?
     return ok and res or nil
 end
 
-local function serverHop(targetSea: number?)
+local function serverHop(targetSea)
     if State.Hopping then return end
     State.Hopping = true
     local sea = targetSea or State.CurrentSea
@@ -879,7 +850,7 @@ end
 --------------------------------------------------------------------
 -- STATS + QoL
 --------------------------------------------------------------------
-local function addPoint(stat: string, amt: number)
+local function addPoint(stat, amt)
     pcall(function()
         local r = ReplicatedStorage:FindFirstChild("Remotes")
         local c = r and r:FindFirstChild("CommF_")
@@ -900,7 +871,7 @@ if Config.AntiAFK then
     end))
 end
 
-local waterPart: Part? = nil
+local waterPart= nil
 local function updateWater()
     if not Config.WalkOnWater then
         safeDestroy(waterPart)
@@ -985,9 +956,7 @@ local function farmStep()
         if boss then
             local mob = findNearestMob(boss.name)
             if mob then
-                local root = mob:FindFirstChild("HumanoidRootPart") :: BasePart?
-                if root then
-                    tweenMove(root.Position + Vector3.new(0, Config.HeightOffset, 0), root.Position, false)
+                local root = mob:FindFirstChild("HumanoidRootPart")(root.Position + Vector3.new(0, Config.HeightOffset, 0), root.Position, false)
                     doFastAttack()
                     tryBusoKen()
                     trySkillCast()
@@ -1011,9 +980,7 @@ local function farmStep()
     local mob = findNearestMob(q.mob)
     if mob then
         State.ActiveTarget = mob
-        local root = mob:FindFirstChild("HumanoidRootPart") :: BasePart?
-        if root then
-            local hover = root.Position + Vector3.new(0, Config.HeightOffset, 0)
+        local root = mob:FindFirstChild("HumanoidRootPart")= root.Position + Vector3.new(0, Config.HeightOffset, 0)
             tweenMove(hover, root.Position, false)
             bringMobs(mob, q.mob)
             doFastAttack()
@@ -1127,7 +1094,7 @@ local function createUI()
 
     -- Left column – toggles
     local y = 76
-    local function toggle(label: string, key: string, cb: (() -> ())?)
+    local function toggle(label, key, cb: (() -> ())?)
         local b = Instance.new("TextButton")
         b.Size = UDim2.new(0, 270, 0, 28)
         b.Position = UDim2.new(0, 12, 0, y)
@@ -1172,7 +1139,7 @@ local function createUI()
 
     -- Right column – actions
     local y2 = 76
-    local function btn(label: string, fn: () -> (), color: Color3?)
+    local function btn(label, fn: () -> (), color)
         local b = Instance.new("TextButton")
         b.Size = UDim2.new(0, 270, 0, 28)
         b.Position = UDim2.new(0, 298, 0, y2)
@@ -1251,5 +1218,3 @@ startFarm()
 
 print("[ULTIMATE] Session", SESSION_ID, "| Sea", State.CurrentSea, "| All systems loaded")
 ```
-
-الملف جاهز.
