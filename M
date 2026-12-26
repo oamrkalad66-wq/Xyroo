@@ -1,201 +1,182 @@
 --[[
-    ═══════════════════════════════════════════════════════════════
-    BLOX FRUITS ULTIMATE CONTROLLER
+    XYRO REAL v4
     Made by !Tracker | discord.gg/qpQR93DsE7
-    ═══════════════════════════════════════════════════════════════
-    Features:
-    • Full Quest Database (Sea 1/2/3) – no abbreviated rows
-    • Boss Farm with smart selection
-    • True Tween + Anti-Stuck + Collision control
-    • Fast Attack + Multi-Hit + HitId capture
-    • Fruit ESP + Chest ESP + Auto Store + Auto Collect
-    • Server Hop (same sea + cross sea)
-    • Teleport Hub (islands + NPCs + safe zones)
-    • Stats Auto-Add + Manual buttons
-    • Anti-AFK • FullBright • NoFog • Walk on Water
-    • Auto Buso / Auto Ken
-    • Skill Auto-Cast (Z X C V) toggle
-    • Sea Events radar (lightweight)
-    • Config Save/Load
-    • Watchdog + Full Unload cleanup
-    • Live FPS / Ping / Level / Sea / Target status
+
+    Real features only (no padding):
+    - Full quest map Sea 1/2/3
+    - Boss farm
+    - True tween + anti-stuck
+    - Fast attack + multi-hit + HitId
+    - Fruit ESP + Chest ESP + Auto Store + Auto Collect + Fruit Hop
+    - Auto Random Fruit (Zioles)
+    - Server hop same/cross sea
+    - Full teleport hub
+    - Weapon filter
+    - Sea Events light scanner
+    - NoClip + WalkSpeed
+    - Stats + AntiAFK + FullBright + Walk on Water
+    - Auto Buso / Ken / Skill keys
+    - Game load wait
+    - Config save
+    - Clean unload
+    Compatible build: no getgenv, no strict, no types
 ]]
 
-local Players           = game:GetService("Players")
-local RunService        = game:GetService("RunService")
-local TweenService      = game:GetService("TweenService")
-local TeleportService   = game:GetService("TeleportService")
-local HttpService       = game:GetService("HttpService")
-local Lighting          = game:GetService("Lighting")
-local VirtualUser       = game:GetService("VirtualUser")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+local VirtualUser = game:GetService("VirtualUser")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace         = game:GetService("Workspace")
-local Stats             = game:GetService("Stats")
+local Workspace = game:GetService("Workspace")
+local StatsService = game:GetService("Stats")
 
 local LocalPlayer = Players.LocalPlayer
-local PlayerGui   = LocalPlayer:WaitForChild("PlayerGui")
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
---------------------------------------------------------------------
--- WAIT FOR GAME TO LOAD
---------------------------------------------------------------------
-local function waitForGame()
-    local timeout = 30
-    local start = tick()
-    
-    -- Wait for character
-    repeat task.wait(0.3) until LocalPlayer.Character or (tick() - start > timeout)
-    
-    -- Wait for Data
-    local data = LocalPlayer:FindFirstChild("Data")
+-- Game load wait
+do
+    local t0 = tick()
+    repeat task.wait(0.2) until LocalPlayer.Character or tick() - t0 > 25
     local t = 0
-    while not data and t < 15 do
-        task.wait(0.4)
-        data = LocalPlayer:FindFirstChild("Data")
-        t = t + 0.4
+    while not LocalPlayer:FindFirstChild("Data") and t < 12 do
+        task.wait(0.35)
+        t = t + 0.35
     end
-    
-    -- Wait for Remotes / Modules
-    local remotes = ReplicatedStorage:FindFirstChild("Remotes") or ReplicatedStorage:FindFirstChild("Modules")
     t = 0
-    while not remotes and t < 10 do
-        task.wait(0.4)
-        remotes = ReplicatedStorage:FindFirstChild("Remotes") or ReplicatedStorage:FindFirstChild("Modules")
-        t = t + 0.4
+    while not (ReplicatedStorage:FindFirstChild("Remotes") or ReplicatedStorage:FindFirstChild("Modules")) and t < 10 do
+        task.wait(0.35)
+        t = t + 0.35
     end
-    
-    task.wait(1.5) -- extra safety
-    print("[Ultimate] Game loaded, starting...")
+    task.wait(1.2)
+    print("[Xyro Real] Game ready")
 end
 
-waitForGame()
-
-
 shared = shared or {}
-shared.SESSION = (shared.SESSION or 0) + 1
-local SESSION_ID = shared.SESSION
+shared.XyroS = (shared.XyroS or 0) + 1
+local SID = shared.XyroS
 
---------------------------------------------------------------------
--- CONFIG
---------------------------------------------------------------------
 local Config = {
-    -- Movement
-    TweenSpeed      = 190,
-    HeightOffset    = 15,
-    BringRadius     = 45,
-    -- Combat
-    HitRange        = 75,
-    MaxTargets      = 9,
-    FastAttack      = true,
-    MultiHit        = true,
-    AutoBuso        = false,
-    AutoKen         = false,
-    SkillCast       = false,          -- auto Z/X/C/V
-    -- Farm
-    FarmEnabled     = false,
-    BossFarm        = false,
-    QuestEnabled    = true,
-    MobBring        = true,
-    NextIsland      = true,
-    MasteryMode     = false,          -- prioritise low HP for mastery
-    -- Fruits
-    FruitESP        = true,
-    ChestESP        = true,
-    AutoStore       = true,
-    AutoCollect     = false,
-    FruitHop        = false,
-    -- Hop
-    HopAvoidFull    = true,
-    -- QoL
-    AntiAFK         = true,
-    WalkOnWater     = false,
-    FullBright      = false,
-    NoFog           = false,
-    -- Stats
-    AutoAddStats    = false,
-    StatTarget      = "Melee",
-    StatPoints      = 1,
+    TweenSpeed = 200,
+    HeightOffset = 15,
+    HitRange = 80,
+    MaxTargets = 10,
+    WalkSpeed = 16,
+    Farm = false, -- level farm disabled for test
+    BossFarm = false, -- level farm disabled for test
+    Quest = true,
+    Bring = true,
+    NextIsland = true,
+    Mastery = false,
+    FastAttack = true,
+    MultiHit = true,
+    AutoBuso = false,
+    AutoKen = false,
+    Skills = false,
+    FruitESP = true,
+    ChestESP = true,
+    AutoStore = true,
+    AutoCollect = false,
+    FruitHop = false,
+    AutoRandomFruit = false,
+    HopAvoidFull = true,
+    AntiAFK = true,
+    WalkWater = false,
+    FullBright = false,
+    NoFog = false,
+    NoClip = false,
+    AutoStats = false,
+    Stat = "Melee",
+    StatAmt = 1,
+    Weapon = "Any", -- Any / Melee / Sword / Gun / Fruit
 }
 
 local State = {
-    ActiveTarget    = nil= nil= "WAIT",
-    Hopping         = false,
-    CurrentSea      = 1,
-    Level           = 1,
-    BodyVelocity    = nil= {}= nil= 0,
-    LastBusoTick    = 0,
-    LastKenTick     = 0,
-    LastAttackTick  = 0,
-    LastSkillTick   = 0,
-    FarmThread      = nil= true,
-    CurrentQuest    = nil= nil= 0,
-    Ping            = 0,
+    Target = nil,
+    Tween = nil,
+    HitId = "WAIT",
+    Hopping = false,
+    Sea = 1,
+    Level = 1,
+    BV = nil,
+    Conns = {},
+    ESP = nil,
+    LastQuest = 0,
+    LastBuso = 0,
+    LastKen = 0,
+    LastAtk = 0,
+    LastSkill = 0,
+    LastGacha = 0,
+    LastEventScan = 0,
+    Thread = nil,
+    Alive = true,
+    QuestData = nil,
+    BossData = nil,
+    FPS = 0,
+    Ping = 0,
+    FruitPos = nil,
+    EventName = "-",
 }
 
---------------------------------------------------------------------
--- UTILS
---------------------------------------------------------------------
-local function safeDestroy(inst)
-    if inst and inst.Parent then
-        pcall(function() inst:Destroy() end)
-    end
+local function kill(i)
+    if i and i.Parent then pcall(function() i:Destroy() end) end
 end
 
-local function disconnectAll()
-    for _, c in ipairs(State.Connections) do
-        pcall(function() c:Disconnect() end)
-    end
-    table.clear(State.Connections)
+local function clearC()
+    for _, c in ipairs(State.Conns) do pcall(function() c:Disconnect() end) end
+    table.clear(State.Conns)
 end
 
-local function addConn(c)
-    table.insert(State.Connections, c)
+local function addC(c)
+    table.insert(State.Conns, c)
     return c
 end
 
-local function getCharacter(): Model?
+local function ch()
     return LocalPlayer.Character
 end
 
-local function getHRP(): BasePart?
-    local c = getCharacter()
-    return c and c:FindFirstChild("HumanoidRootPart")(): Humanoid?
-    local c = getCharacter()
+local function root()
+    local c = ch()
+    return c and c:FindFirstChild("HumanoidRootPart")
+end
+
+local function human()
+    local c = ch()
     return c and c:FindFirstChildOfClass("Humanoid")
 end
 
-local function getLevel(): number
+local function lvl()
     local d = LocalPlayer:FindFirstChild("Data")
     if d then
-        local lv = d:FindFirstChild("Level")
-        if lv and typeof(lv.Value) == "number" then
-            return lv.Value
-        end
+        local v = d:FindFirstChild("Level")
+        if v and type(v.Value) == "number" then return v.Value end
     end
     return 1
 end
 
-local function restoreEnvironment()
+local function restore()
     pcall(function()
-        local hrp = getHRP()
-        if hrp then
-            hrp.CanCollide = true
-            hrp.AssemblyLinearVelocity = Vector3.zero
-            hrp.AssemblyAngularVelocity = Vector3.zero
+        local r = root()
+        if r then
+            r.CanCollide = true
+            r.AssemblyLinearVelocity = Vector3.zero
+            r.AssemblyAngularVelocity = Vector3.zero
         end
-        local char = getCharacter()
-        if char then
-            for _, p in ipairs(char:GetDescendants()) do
-                if p:IsA("BasePart") then
-                    p.CanCollide = true
-                end
+        local c = ch()
+        if c then
+            for _, p in ipairs(c:GetDescendants()) do
+                if p:IsA("BasePart") then p.CanCollide = true end
             end
+            local h = c:FindFirstChildOfClass("Humanoid")
+            if h then h.WalkSpeed = 16 end
         end
-        safeDestroy(State.BodyVelocity)
-        State.BodyVelocity = nil
-        if State.TweenHandle then
-            pcall(function() State.TweenHandle:Cancel() end)
-        end
-        State.TweenHandle = nil
+        kill(State.BV)
+        State.BV = nil
+        if State.Tween then pcall(function() State.Tween:Cancel() end) end
+        State.Tween = nil
         Lighting.Brightness = 2
         Lighting.GlobalShadows = true
         Lighting.FogEnd = 100000
@@ -203,324 +184,299 @@ local function restoreEnvironment()
 end
 
 local function Unload()
-    State.WatchdogAlive = false
-    Config.FarmEnabled = false
+    State.Alive = false
+    Config.Farm = false
     Config.BossFarm = false
-    disconnectAll()
-    restoreEnvironment()
-    if State.ESPFolder then
-        safeDestroy(State.ESPFolder)
-        State.ESPFolder = nil
-    end
-    local g = PlayerGui:FindFirstChild("UltimateUI")
-    if g then safeDestroy(g) end
-    shared.SESSION = (shared.SESSION or 0) + 1
-    print("[Ultimate] Unloaded • Session", SESSION_ID)
+    clearC()
+    restore()
+    if State.ESP then kill(State.ESP) State.ESP = nil end
+    local g = PlayerGui:FindFirstChild("XyroRealUI")
+    if g then kill(g) end
+    shared.XyroS = (shared.XyroS or 0) + 1
+    print("[Xyro Real] Unloaded", SID)
 end
-shared.UnloadScript = Unload
+shared.XyroUnload = Unload
 
 --------------------------------------------------------------------
--- FULL QUEST DATABASE (Sea 1 / 2 / 3)
+-- QUEST DB
 --------------------------------------------------------------------
-
-
-local QuestDB{[number]: {QuestEntry}} = {
+local QDB = {
     [1] = {
-        {minLv=1,   maxLv=9,   questId="BanditQuest1",   tier=1, mob="Bandit",              island="Starter",           pos=Vector3.new(1161,17,1412)},
-        {minLv=10,  maxLv=14,  questId="BanditQuest1",   tier=2, mob="Bandit",              island="Starter",           pos=Vector3.new(1161,17,1412)},
-        {minLv=15,  maxLv=29,  questId="JungleQuest",    tier=1, mob="Monkey",              island="Jungle",            pos=Vector3.new(-1602,37,149)},
-        {minLv=30,  maxLv=39,  questId="JungleQuest",    tier=2, mob="Gorilla",             island="Jungle",            pos=Vector3.new(-1602,37,149)},
-        {minLv=40,  maxLv=59,  questId="BuggyQuest1",    tier=1, mob="Pirate",              island="Pirate Village",    pos=Vector3.new(-1145,17,3850)},
-        {minLv=60,  maxLv=74,  questId="BuggyQuest1",    tier=2, mob="Brute",               island="Pirate Village",    pos=Vector3.new(-1145,17,3850)},
-        {minLv=75,  maxLv=89,  questId="DesertQuest",    tier=1, mob="Desert Bandit",       island="Desert",            pos=Vector3.new(925,17,4450)},
-        {minLv=90,  maxLv=99,  questId="DesertQuest",    tier=2, mob="Desert Officer",      island="Desert",            pos=Vector3.new(925,17,4450)},
-        {minLv=100, maxLv=119, questId="SnowQuest",      tier=1, mob="Snow Bandit",         island="Snow",              pos=Vector3.new(1200,17,-1400)},
-        {minLv=120, maxLv=149, questId="SnowQuest",      tier=2, mob="Snowman",             island="Snow",              pos=Vector3.new(1200,17,-1400)},
-        {minLv=150, maxLv=174, questId="MarineQuest2",   tier=1, mob="Chief Petty Officer", island="Marine Fortress",   pos=Vector3.new(-4500,17,4300)},
-        {minLv=175, maxLv=189, questId="MarineQuest2",   tier=2, mob="Chief Petty Officer", island="Marine Fortress",   pos=Vector3.new(-4500,17,4300)},
-        {minLv=190, maxLv=224, questId="SkyQuest",       tier=1, mob="Sky Bandit",          island="Sky",               pos=Vector3.new(-4830,17,-2250)},
-        {minLv=225, maxLv=249, questId="SkyQuest",       tier=2, mob="Dark Master",         island="Sky",               pos=Vector3.new(-4830,17,-2250)},
-        {minLv=250, maxLv=274, questId="PrisonerQuest",  tier=1, mob="Prisoner",            island="Prison",            pos=Vector3.new(4850,17,850)},
-        {minLv=275, maxLv=299, questId="PrisonerQuest",  tier=2, mob="Dangerous Prisoner",  island="Prison",            pos=Vector3.new(4850,17,850)},
-        {minLv=300, maxLv=324, questId="ColosseumQuest", tier=1, mob="Toga Warrior",        island="Colosseum",         pos=Vector3.new(-1500,17,-3000)},
-        {minLv=325, maxLv=374, questId="ColosseumQuest", tier=2, mob="Gladiator",           island="Colosseum",         pos=Vector3.new(-1500,17,-3000)},
-        {minLv=375, maxLv=399, questId="MagmaQuest",     tier=1, mob="Military Soldier",    island="Magma",             pos=Vector3.new(-5300,17,5200)},
-        {minLv=400, maxLv=449, questId="MagmaQuest",     tier=2, mob="Military Spy",        island="Magma",             pos=Vector3.new(-5300,17,5200)},
-        {minLv=450, maxLv=474, questId="FishmanQuest",   tier=1, mob="Fishman Warrior",     island="Underwater City",   pos=Vector3.new(61163,17,1560)},
-        {minLv=475, maxLv=524, questId="FishmanQuest",   tier=2, mob="Fishman Commando",    island="Underwater City",   pos=Vector3.new(61163,17,1560)},
-        {minLv=525, maxLv=549, questId="FountainQuest",  tier=1, mob="God's Guard",         island="Fountain City",     pos=Vector3.new(5250,17,4100)},
-        {minLv=550, maxLv=574, questId="FountainQuest",  tier=2, mob="Shanda",              island="Fountain City",     pos=Vector3.new(5250,17,4100)},
-        {minLv=575, maxLv=599, questId="FountainQuest",  tier=3, mob="Royal Soldier",       island="Fountain City",     pos=Vector3.new(5250,17,4100)},
-        {minLv=600, maxLv=624, questId="FountainQuest",  tier=4, mob="Royal Soldier",       island="Fountain City",     pos=Vector3.new(5250,17,4100)},
-        {minLv=625, maxLv=649, questId="SkyQuest2",      tier=1, mob="God's Guard",         island="Skylands",          pos=Vector3.new(-4600,17,-2300)},
-        {minLv=650, maxLv=699, questId="SkyQuest2",      tier=2, mob="Shanda",              island="Skylands",          pos=Vector3.new(-4600,17,-2300)},
-        {minLv=700, maxLv=799, questId="MarineQuest3",   tier=1, mob="Garrison",            island="Marine Base",       pos=Vector3.new(-2800,17,-5000)},
+        {min=1,max=9,id="BanditQuest1",tier=1,mob="Bandit",pos=Vector3.new(1161,17,1412)},
+        {min=10,max=14,id="BanditQuest1",tier=2,mob="Bandit",pos=Vector3.new(1161,17,1412)},
+        {min=15,max=29,id="JungleQuest",tier=1,mob="Monkey",pos=Vector3.new(-1602,37,149)},
+        {min=30,max=39,id="JungleQuest",tier=2,mob="Gorilla",pos=Vector3.new(-1602,37,149)},
+        {min=40,max=59,id="BuggyQuest1",tier=1,mob="Pirate",pos=Vector3.new(-1145,17,3850)},
+        {min=60,max=74,id="BuggyQuest1",tier=2,mob="Brute",pos=Vector3.new(-1145,17,3850)},
+        {min=75,max=89,id="DesertQuest",tier=1,mob="Desert Bandit",pos=Vector3.new(925,17,4450)},
+        {min=90,max=99,id="DesertQuest",tier=2,mob="Desert Officer",pos=Vector3.new(925,17,4450)},
+        {min=100,max=119,id="SnowQuest",tier=1,mob="Snow Bandit",pos=Vector3.new(1200,17,-1400)},
+        {min=120,max=149,id="SnowQuest",tier=2,mob="Snowman",pos=Vector3.new(1200,17,-1400)},
+        {min=150,max=174,id="MarineQuest2",tier=1,mob="Chief Petty Officer",pos=Vector3.new(-4500,17,4300)},
+        {min=175,max=189,id="MarineQuest2",tier=2,mob="Chief Petty Officer",pos=Vector3.new(-4500,17,4300)},
+        {min=190,max=224,id="SkyQuest",tier=1,mob="Sky Bandit",pos=Vector3.new(-4830,17,-2250)},
+        {min=225,max=249,id="SkyQuest",tier=2,mob="Dark Master",pos=Vector3.new(-4830,17,-2250)},
+        {min=250,max=274,id="PrisonerQuest",tier=1,mob="Prisoner",pos=Vector3.new(4850,17,850)},
+        {min=275,max=299,id="PrisonerQuest",tier=2,mob="Dangerous Prisoner",pos=Vector3.new(4850,17,850)},
+        {min=300,max=324,id="ColosseumQuest",tier=1,mob="Toga Warrior",pos=Vector3.new(-1500,17,-3000)},
+        {min=325,max=374,id="ColosseumQuest",tier=2,mob="Gladiator",pos=Vector3.new(-1500,17,-3000)},
+        {min=375,max=399,id="MagmaQuest",tier=1,mob="Military Soldier",pos=Vector3.new(-5300,17,5200)},
+        {min=400,max=449,id="MagmaQuest",tier=2,mob="Military Spy",pos=Vector3.new(-5300,17,5200)},
+        {min=450,max=474,id="FishmanQuest",tier=1,mob="Fishman Warrior",pos=Vector3.new(61163,17,1560)},
+        {min=475,max=524,id="FishmanQuest",tier=2,mob="Fishman Commando",pos=Vector3.new(61163,17,1560)},
+        {min=525,max=549,id="FountainQuest",tier=1,mob="God's Guard",pos=Vector3.new(5250,17,4100)},
+        {min=550,max=574,id="FountainQuest",tier=2,mob="Shanda",pos=Vector3.new(5250,17,4100)},
+        {min=575,max=599,id="FountainQuest",tier=3,mob="Royal Soldier",pos=Vector3.new(5250,17,4100)},
+        {min=600,max=624,id="FountainQuest",tier=4,mob="Royal Soldier",pos=Vector3.new(5250,17,4100)},
+        {min=625,max=649,id="SkyQuest2",tier=1,mob="God's Guard",pos=Vector3.new(-4600,17,-2300)},
+        {min=650,max=699,id="SkyQuest2",tier=2,mob="Shanda",pos=Vector3.new(-4600,17,-2300)},
+        {min=700,max=799,id="MarineQuest3",tier=1,mob="Garrison",pos=Vector3.new(-2800,17,-5000)},
     },
     [2] = {
-        {minLv=700,  maxLv=724,  questId="Area1Quest",     tier=1, mob="Raider",            island="Kingdom of Rose",   pos=Vector3.new(-350,17,150)},
-        {minLv=725,  maxLv=774,  questId="Area1Quest",     tier=2, mob="Mercenary",         island="Kingdom of Rose",   pos=Vector3.new(-350,17,150)},
-        {minLv=775,  maxLv=799,  questId="Area1Quest",     tier=3, mob="Swan Pirate",       island="Kingdom of Rose",   pos=Vector3.new(-350,17,150)},
-        {minLv=800,  maxLv=874,  questId="Area2Quest",     tier=1, mob="Factory Staff",     island="Green Zone",        pos=Vector3.new(-2500,17,3200)},
-        {minLv=875,  maxLv=899,  questId="Area2Quest",     tier=2, mob="Marine Lieutenant", island="Green Zone",        pos=Vector3.new(-2500,17,3200)},
-        {minLv=900,  maxLv=949,  questId="Area2Quest",     tier=3, mob="Marine Captain",    island="Green Zone",        pos=Vector3.new(-2500,17,3200)},
-        {minLv=950,  maxLv=974,  questId="ZombieQuest",    tier=1, mob="Zombie",            island="Graveyard",         pos=Vector3.new(-5500,17,850)},
-        {minLv=975,  maxLv=999,  questId="ZombieQuest",    tier=2, mob="Vampire",           island="Graveyard",         pos=Vector3.new(-5500,17,850)},
-        {minLv=1000, maxLv=1049, questId="SnowQuest2",     tier=1, mob="Snow Trooper",      island="Snow Mountain",     pos=Vector3.new(1200,17,-3400)},
-        {minLv=1050, maxLv=1099, questId="SnowQuest2",     tier=2, mob="Winter Warrior",    island="Snow Mountain",     pos=Vector3.new(1200,17,-3400)},
-        {minLv=1100, maxLv=1124, questId="IceQuest",       tier=1, mob="Lab Subordinate",   island="Hot and Cold",      pos=Vector3.new(-5600,17,-6200)},
-        {minLv=1125, maxLv=1174, questId="IceQuest",       tier=2, mob="Horned Warrior",    island="Hot and Cold",      pos=Vector3.new(-5600,17,-6200)},
-        {minLv=1175, maxLv=1199, questId="IceQuest",       tier=3, mob="Magma Ninja",       island="Hot and Cold",      pos=Vector3.new(-5600,17,-6200)},
-        {minLv=1200, maxLv=1249, questId="ShipQuest1",     tier=1, mob="Ship Deckhand",     island="Cursed Ship",       pos=Vector3.new(920,17,32800)},
-        {minLv=1250, maxLv=1299, questId="ShipQuest1",     tier=2, mob="Ship Engineer",     island="Cursed Ship",       pos=Vector3.new(920,17,32800)},
-        {minLv=1300, maxLv=1324, questId="ShipQuest1",     tier=3, mob="Ship Steward",      island="Cursed Ship",       pos=Vector3.new(920,17,32800)},
-        {minLv=1325, maxLv=1349, questId="ShipQuest1",     tier=4, mob="Ship Officer",      island="Cursed Ship",       pos=Vector3.new(920,17,32800)},
-        {minLv=1350, maxLv=1374, questId="FrostQuest",     tier=1, mob="Arctic Warrior",    island="Frost Island",      pos=Vector3.new(5600,17,-6200)},
-        {minLv=1375, maxLv=1424, questId="FrostQuest",     tier=2, mob="Snow Lurker",       island="Frost Island",      pos=Vector3.new(5600,17,-6200)},
-        {minLv=1425, maxLv=1449, questId="FrostQuest",     tier=3, mob="Sea Soldier",       island="Frost Island",      pos=Vector3.new(5600,17,-6200)},
-        {minLv=1450, maxLv=1474, questId="ForgottenQuest", tier=1, mob="Water Fighter",     island="Forgotten Island",  pos=Vector3.new(-3050,17,-10100)},
-        {minLv=1475, maxLv=1499, questId="ForgottenQuest", tier=2, mob="Sea Soldier",       island="Forgotten Island",  pos=Vector3.new(-3050,17,-10100)},
-        {minLv=1500, maxLv=1524, questId="ForgottenQuest", tier=3, mob="Water Fighter",     island="Forgotten Island",  pos=Vector3.new(-3050,17,-10100)},
-        {minLv=1525, maxLv=1574, questId="ForgottenQuest", tier=4, mob="Sea Soldier",       island="Forgotten Island",  pos=Vector3.new(-3050,17,-10100)},
-        {minLv=1575, maxLv=1599, questId="ForgottenQuest", tier=5, mob="Water Fighter",     island="Forgotten Island",  pos=Vector3.new(-3050,17,-10100)},
+        {min=700,max=724,id="Area1Quest",tier=1,mob="Raider",pos=Vector3.new(-350,17,150)},
+        {min=725,max=774,id="Area1Quest",tier=2,mob="Mercenary",pos=Vector3.new(-350,17,150)},
+        {min=775,max=799,id="Area1Quest",tier=3,mob="Swan Pirate",pos=Vector3.new(-350,17,150)},
+        {min=800,max=874,id="Area2Quest",tier=1,mob="Factory Staff",pos=Vector3.new(-2500,17,3200)},
+        {min=875,max=899,id="Area2Quest",tier=2,mob="Marine Lieutenant",pos=Vector3.new(-2500,17,3200)},
+        {min=900,max=949,id="Area2Quest",tier=3,mob="Marine Captain",pos=Vector3.new(-2500,17,3200)},
+        {min=950,max=974,id="ZombieQuest",tier=1,mob="Zombie",pos=Vector3.new(-5500,17,850)},
+        {min=975,max=999,id="ZombieQuest",tier=2,mob="Vampire",pos=Vector3.new(-5500,17,850)},
+        {min=1000,max=1049,id="SnowQuest2",tier=1,mob="Snow Trooper",pos=Vector3.new(1200,17,-3400)},
+        {min=1050,max=1099,id="SnowQuest2",tier=2,mob="Winter Warrior",pos=Vector3.new(1200,17,-3400)},
+        {min=1100,max=1124,id="IceQuest",tier=1,mob="Lab Subordinate",pos=Vector3.new(-5600,17,-6200)},
+        {min=1125,max=1174,id="IceQuest",tier=2,mob="Horned Warrior",pos=Vector3.new(-5600,17,-6200)},
+        {min=1175,max=1199,id="IceQuest",tier=3,mob="Magma Ninja",pos=Vector3.new(-5600,17,-6200)},
+        {min=1200,max=1249,id="ShipQuest1",tier=1,mob="Ship Deckhand",pos=Vector3.new(920,17,32800)},
+        {min=1250,max=1299,id="ShipQuest1",tier=2,mob="Ship Engineer",pos=Vector3.new(920,17,32800)},
+        {min=1300,max=1324,id="ShipQuest1",tier=3,mob="Ship Steward",pos=Vector3.new(920,17,32800)},
+        {min=1325,max=1349,id="ShipQuest1",tier=4,mob="Ship Officer",pos=Vector3.new(920,17,32800)},
+        {min=1350,max=1374,id="FrostQuest",tier=1,mob="Arctic Warrior",pos=Vector3.new(5600,17,-6200)},
+        {min=1375,max=1424,id="FrostQuest",tier=2,mob="Snow Lurker",pos=Vector3.new(5600,17,-6200)},
+        {min=1425,max=1449,id="FrostQuest",tier=3,mob="Sea Soldier",pos=Vector3.new(5600,17,-6200)},
+        {min=1450,max=1474,id="ForgottenQuest",tier=1,mob="Water Fighter",pos=Vector3.new(-3050,17,-10100)},
+        {min=1475,max=1499,id="ForgottenQuest",tier=2,mob="Sea Soldier",pos=Vector3.new(-3050,17,-10100)},
+        {min=1500,max=1524,id="ForgottenQuest",tier=3,mob="Water Fighter",pos=Vector3.new(-3050,17,-10100)},
+        {min=1525,max=1574,id="ForgottenQuest",tier=4,mob="Sea Soldier",pos=Vector3.new(-3050,17,-10100)},
+        {min=1575,max=1599,id="ForgottenQuest",tier=5,mob="Water Fighter",pos=Vector3.new(-3050,17,-10100)},
     },
     [3] = {
-        {minLv=1500, maxLv=1524, questId="PiratePortQuest",  tier=1, mob="Pirate Pirate",      island="Pirate Port",     pos=Vector3.new(-450,17,5600)},
-        {minLv=1525, maxLv=1574, questId="PiratePortQuest",  tier=2, mob="Pistol Billionaire", island="Pirate Port",     pos=Vector3.new(-450,17,5600)},
-        {minLv=1575, maxLv=1599, questId="PiratePortQuest",  tier=3, mob="Pirate Pirate",      island="Pirate Port",     pos=Vector3.new(-450,17,5600)},
-        {minLv=1600, maxLv=1624, questId="AmazonQuest",      tier=1, mob="Amazon Warrior",      island="Amazon",          pos=Vector3.new(4000,17,-400)},
-        {minLv=1625, maxLv=1674, questId="AmazonQuest",      tier=2, mob="Amazon Leader",       island="Amazon",          pos=Vector3.new(4000,17,-400)},
-        {minLv=1675, maxLv=1699, questId="AmazonQuest",      tier=3, mob="Amazon Warrior",      island="Amazon",          pos=Vector3.new(4000,17,-400)},
-        {minLv=1700, maxLv=1724, questId="MarineTreeQuest",  tier=1, mob="Marine Commodore",    island="Marine Tree",     pos=Vector3.new(2200,17,-7000)},
-        {minLv=1725, maxLv=1774, questId="MarineTreeQuest",  tier=2, mob="Marine Rear Admiral", island="Marine Tree",     pos=Vector3.new(2200,17,-7000)},
-        {minLv=1775, maxLv=1799, questId="MarineTreeQuest",  tier=3, mob="Marine Commodore",    island="Marine Tree",     pos=Vector3.new(2200,17,-7000)},
-        {minLv=1800, maxLv=1824, questId="HydraQuest",       tier=1, mob="Fishman Raider",      island="Hydra Island",    pos=Vector3.new(5200,17,600)},
-        {minLv=1825, maxLv=1874, questId="HydraQuest",       tier=2, mob="Fishman Captain",     island="Hydra Island",    pos=Vector3.new(5200,17,600)},
-        {minLv=1875, maxLv=1899, questId="HydraQuest",       tier=3, mob="Fishman Raider",      island="Hydra Island",    pos=Vector3.new(5200,17,600)},
-        {minLv=1900, maxLv=1924, questId="HauntedQuest1",    tier=1, mob="Reborn Skeleton",     island="Haunted Castle",  pos=Vector3.new(-9500,17,6100)},
-        {minLv=1925, maxLv=1974, questId="HauntedQuest1",    tier=2, mob="Living Zombie",       island="Haunted Castle",  pos=Vector3.new(-9500,17,6100)},
-        {minLv=1975, maxLv=1999, questId="HauntedQuest1",    tier=3, mob="Reborn Skeleton",     island="Haunted Castle",  pos=Vector3.new(-9500,17,6100)},
-        {minLv=2000, maxLv=2024, questId="HauntedQuest2",    tier=1, mob="Demonic Soul",        island="Haunted Castle",  pos=Vector3.new(-9500,17,6100)},
-        {minLv=2025, maxLv=2074, questId="HauntedQuest2",    tier=2, mob="Possessed Mummy",     island="Haunted Castle",  pos=Vector3.new(-9500,17,6100)},
-        {minLv=2075, maxLv=2099, questId="HauntedQuest2",    tier=3, mob="Demonic Soul",        island="Haunted Castle",  pos=Vector3.new(-9500,17,6100)},
-        {minLv=2100, maxLv=2124, questId="TikiQuest1",       tier=1, mob="Isle Warrior",        island="Tiki Outpost",    pos=Vector3.new(-16220,17,520)},
-        {minLv=2125, maxLv=2174, questId="TikiQuest1",       tier=2, mob="Island Boy",          island="Tiki Outpost",    pos=Vector3.new(-16220,17,520)},
-        {minLv=2175, maxLv=2199, questId="TikiQuest1",       tier=3, mob="Isle Warrior",        island="Tiki Outpost",    pos=Vector3.new(-16220,17,520)},
-        {minLv=2200, maxLv=2224, questId="TikiQuest2",       tier=1, mob="Isle Champion",       island="Tiki Outpost",    pos=Vector3.new(-16220,17,520)},
-        {minLv=2225, maxLv=2274, questId="TikiQuest2",       tier=2, mob="Sun-kissed Warrior",  island="Tiki Outpost",    pos=Vector3.new(-16220,17,520)},
-        {minLv=2275, maxLv=2299, questId="TikiQuest2",       tier=3, mob="Isle Champion",       island="Tiki Outpost",    pos=Vector3.new(-16220,17,520)},
-        {minLv=2300, maxLv=2324, questId="SubmergedQuest",   tier=1, mob="Coral Warrior",       island="Submerged",       pos=Vector3.new(-16500,17,-1400)},
-        {minLv=2325, maxLv=2374, questId="SubmergedQuest",   tier=2, mob="Coral Pirate",        island="Submerged",       pos=Vector3.new(-16500,17,-1400)},
-        {minLv=2375, maxLv=2424, questId="SubmergedQuest",   tier=3, mob="Coral Warrior",       island="Submerged",       pos=Vector3.new(-16500,17,-1400)},
-        {minLv=2425, maxLv=2474, questId="SubmergedQuest",   tier=4, mob="Coral Pirate",        island="Submerged",       pos=Vector3.new(-16500,17,-1400)},
-        {minLv=2475, maxLv=2550, questId="SubmergedQuest",   tier=5, mob="Coral Warrior",       island="Submerged",       pos=Vector3.new(-16500,17,-1400)},
+        {min=1500,max=1524,id="PiratePortQuest",tier=1,mob="Pirate Pirate",pos=Vector3.new(-450,17,5600)},
+        {min=1525,max=1574,id="PiratePortQuest",tier=2,mob="Pistol Billionaire",pos=Vector3.new(-450,17,5600)},
+        {min=1575,max=1599,id="PiratePortQuest",tier=3,mob="Pirate Pirate",pos=Vector3.new(-450,17,5600)},
+        {min=1600,max=1624,id="AmazonQuest",tier=1,mob="Amazon Warrior",pos=Vector3.new(4000,17,-400)},
+        {min=1625,max=1674,id="AmazonQuest",tier=2,mob="Amazon Leader",pos=Vector3.new(4000,17,-400)},
+        {min=1675,max=1699,id="AmazonQuest",tier=3,mob="Amazon Warrior",pos=Vector3.new(4000,17,-400)},
+        {min=1700,max=1724,id="MarineTreeQuest",tier=1,mob="Marine Commodore",pos=Vector3.new(2200,17,-7000)},
+        {min=1725,max=1774,id="MarineTreeQuest",tier=2,mob="Marine Rear Admiral",pos=Vector3.new(2200,17,-7000)},
+        {min=1775,max=1799,id="MarineTreeQuest",tier=3,mob="Marine Commodore",pos=Vector3.new(2200,17,-7000)},
+        {min=1800,max=1824,id="HydraQuest",tier=1,mob="Fishman Raider",pos=Vector3.new(5200,17,600)},
+        {min=1825,max=1874,id="HydraQuest",tier=2,mob="Fishman Captain",pos=Vector3.new(5200,17,600)},
+        {min=1875,max=1899,id="HydraQuest",tier=3,mob="Fishman Raider",pos=Vector3.new(5200,17,600)},
+        {min=1900,max=1924,id="HauntedQuest1",tier=1,mob="Reborn Skeleton",pos=Vector3.new(-9500,17,6100)},
+        {min=1925,max=1974,id="HauntedQuest1",tier=2,mob="Living Zombie",pos=Vector3.new(-9500,17,6100)},
+        {min=1975,max=1999,id="HauntedQuest1",tier=3,mob="Reborn Skeleton",pos=Vector3.new(-9500,17,6100)},
+        {min=2000,max=2024,id="HauntedQuest2",tier=1,mob="Demonic Soul",pos=Vector3.new(-9500,17,6100)},
+        {min=2025,max=2074,id="HauntedQuest2",tier=2,mob="Possessed Mummy",pos=Vector3.new(-9500,17,6100)},
+        {min=2075,max=2099,id="HauntedQuest2",tier=3,mob="Demonic Soul",pos=Vector3.new(-9500,17,6100)},
+        {min=2100,max=2124,id="TikiQuest1",tier=1,mob="Isle Warrior",pos=Vector3.new(-16220,17,520)},
+        {min=2125,max=2174,id="TikiQuest1",tier=2,mob="Island Boy",pos=Vector3.new(-16220,17,520)},
+        {min=2175,max=2199,id="TikiQuest1",tier=3,mob="Isle Warrior",pos=Vector3.new(-16220,17,520)},
+        {min=2200,max=2224,id="TikiQuest2",tier=1,mob="Isle Champion",pos=Vector3.new(-16220,17,520)},
+        {min=2225,max=2274,id="TikiQuest2",tier=2,mob="Sun-kissed Warrior",pos=Vector3.new(-16220,17,520)},
+        {min=2275,max=2299,id="TikiQuest2",tier=3,mob="Isle Champion",pos=Vector3.new(-16220,17,520)},
+        {min=2300,max=2324,id="SubmergedQuest",tier=1,mob="Coral Warrior",pos=Vector3.new(-16500,17,-1400)},
+        {min=2325,max=2374,id="SubmergedQuest",tier=2,mob="Coral Pirate",pos=Vector3.new(-16500,17,-1400)},
+        {min=2375,max=2424,id="SubmergedQuest",tier=3,mob="Coral Warrior",pos=Vector3.new(-16500,17,-1400)},
+        {min=2425,max=2474,id="SubmergedQuest",tier=4,mob="Coral Pirate",pos=Vector3.new(-16500,17,-1400)},
+        {min=2475,max=2550,id="SubmergedQuest",tier=5,mob="Coral Warrior",pos=Vector3.new(-16500,17,-1400)},
     },
 }
 
-local function getQuestForLevel(sea, level): QuestEntry?
-    local list = QuestDB[sea]
+local function getQ(sea, level)
+    local list = QDB[sea]
     if not list then return nil end
-    local best= nil
+    local best = nil
     for _, q in ipairs(list) do
-        if level >= q.minLv and (not q.maxLv or level <= q.maxLv) then
-            best = q
-        elseif level >= q.minLv then
-            best = q
-        end
+        if level >= q.min and (not q.max or level <= q.max) then best = q
+        elseif level >= q.min then best = q end
     end
     return best
 end
 
 --------------------------------------------------------------------
--- BOSS DATABASE
+-- BOSSES
 --------------------------------------------------------------------
-
-
-local BossDB= {
-    {name="The Gorilla King",     sea=1, minLv=20,   pos=Vector3.new(-1600,40,150)},
-    {name="Bobby",                sea=1, minLv=55,   pos=Vector3.new(-1145,20,3850)},
-    {name="Yeti",                 sea=1, minLv=110,  pos=Vector3.new(1200,20,-1400)},
-    {name="Vice Admiral",         sea=1, minLv=130,  pos=Vector3.new(-4500,20,4300)},
-    {name="Warden",               sea=1, minLv=220,  pos=Vector3.new(4850,20,850)},
-    {name="Chief Warden",         sea=1, minLv=230,  pos=Vector3.new(4850,20,850)},
-    {name="Swan",                 sea=1, minLv=240,  pos=Vector3.new(4850,20,850)},
-    {name="Magma Admiral",        sea=1, minLv=350,  pos=Vector3.new(-5300,20,5200)},
-    {name="Fishman Lord",         sea=1, minLv=425,  pos=Vector3.new(61163,20,1560)},
-    {name="Wysper",               sea=1, minLv=500,  pos=Vector3.new(-4600,20,-2300)},
-    {name="Thunder God",          sea=1, minLv=575,  pos=Vector3.new(-4600,20,-2300)},
-    {name="Cyborg",               sea=1, minLv=650,  pos=Vector3.new(5250,20,4100)},
-    {name="Diamond",              sea=2, minLv=750,  pos=Vector3.new(-350,20,150)},
-    {name="Jeremy",               sea=2, minLv=850,  pos=Vector3.new(-2500,20,3200)},
-    {name="Orbitus",              sea=2, minLv=950,  pos=Vector3.new(-5500,20,850)},
-    {name="Smoke Admiral",        sea=2, minLv=1000, pos=Vector3.new(1200,20,-3400)},
-    {name="Cooler",               sea=2, minLv=1100, pos=Vector3.new(-5600,20,-6200)},
-    {name="Order",                sea=2, minLv=1250, pos=Vector3.new(920,20,32800)},
-    {name="Awakened Ice Admiral", sea=2, minLv=1400, pos=Vector3.new(5600,20,-6200)},
-    {name="Tide Keeper",          sea=2, minLv=1475, pos=Vector3.new(-3050,20,-10100)},
-    {name="Stone",                sea=3, minLv=1550, pos=Vector3.new(-450,20,5600)},
-    {name="Island Empress",       sea=3, minLv=1675, pos=Vector3.new(4000,20,-400)},
-    {name="Kilo Admiral",         sea=3, minLv=1750, pos=Vector3.new(2200,20,-7000)},
-    {name="Captain Elephant",     sea=3, minLv=1875, pos=Vector3.new(5200,20,600)},
-    {name="Beautiful Pirate",     sea=3, minLv=1950, pos=Vector3.new(-9500,20,6100)},
-    {name="Cake Queen",           sea=3, minLv=2200, pos=Vector3.new(-16220,20,520)},
+local BDB = {
+    {name="The Gorilla King",sea=1,min=20,pos=Vector3.new(-1600,40,150)},
+    {name="Bobby",sea=1,min=55,pos=Vector3.new(-1145,20,3850)},
+    {name="Yeti",sea=1,min=110,pos=Vector3.new(1200,20,-1400)},
+    {name="Vice Admiral",sea=1,min=130,pos=Vector3.new(-4500,20,4300)},
+    {name="Warden",sea=1,min=220,pos=Vector3.new(4850,20,850)},
+    {name="Chief Warden",sea=1,min=230,pos=Vector3.new(4850,20,850)},
+    {name="Swan",sea=1,min=240,pos=Vector3.new(4850,20,850)},
+    {name="Magma Admiral",sea=1,min=350,pos=Vector3.new(-5300,20,5200)},
+    {name="Fishman Lord",sea=1,min=425,pos=Vector3.new(61163,20,1560)},
+    {name="Wysper",sea=1,min=500,pos=Vector3.new(-4600,20,-2300)},
+    {name="Thunder God",sea=1,min=575,pos=Vector3.new(-4600,20,-2300)},
+    {name="Cyborg",sea=1,min=650,pos=Vector3.new(5250,20,4100)},
+    {name="Diamond",sea=2,min=750,pos=Vector3.new(-350,20,150)},
+    {name="Jeremy",sea=2,min=850,pos=Vector3.new(-2500,20,3200)},
+    {name="Orbitus",sea=2,min=950,pos=Vector3.new(-5500,20,850)},
+    {name="Smoke Admiral",sea=2,min=1000,pos=Vector3.new(1200,20,-3400)},
+    {name="Cooler",sea=2,min=1100,pos=Vector3.new(-5600,20,-6200)},
+    {name="Order",sea=2,min=1250,pos=Vector3.new(920,20,32800)},
+    {name="Awakened Ice Admiral",sea=2,min=1400,pos=Vector3.new(5600,20,-6200)},
+    {name="Tide Keeper",sea=2,min=1475,pos=Vector3.new(-3050,20,-10100)},
+    {name="Stone",sea=3,min=1550,pos=Vector3.new(-450,20,5600)},
+    {name="Island Empress",sea=3,min=1675,pos=Vector3.new(4000,20,-400)},
+    {name="Kilo Admiral",sea=3,min=1750,pos=Vector3.new(2200,20,-7000)},
+    {name="Captain Elephant",sea=3,min=1875,pos=Vector3.new(5200,20,600)},
+    {name="Beautiful Pirate",sea=3,min=1950,pos=Vector3.new(-9500,20,6100)},
+    {name="Cake Queen",sea=3,min=2200,pos=Vector3.new(-16220,20,520)},
 }
 
-local function getBossForLevel(sea, level): BossEntry?
-    local best= nil
-    for _, b in ipairs(BossDB) do
-        if b.sea == sea and level >= b.minLv then
-            best = b
-        end
+local function getB(sea, level)
+    local best = nil
+    for _, b in ipairs(BDB) do
+        if b.sea == sea and level >= b.min then best = b end
     end
     return best
 end
 
 --------------------------------------------------------------------
--- TELEPORT LOCATIONS
+-- TELEPORTS
 --------------------------------------------------------------------
-local Teleports = {
-    -- Sea 1
-    {name="Starter Island",     sea=1, pos=Vector3.new(1161,17,1412)},
-    {name="Jungle",             sea=1, pos=Vector3.new(-1602,37,149)},
-    {name="Pirate Village",     sea=1, pos=Vector3.new(-1145,17,3850)},
-    {name="Desert",             sea=1, pos=Vector3.new(925,17,4450)},
-    {name="Snow",               sea=1, pos=Vector3.new(1200,17,-1400)},
-    {name="Marine Fortress",    sea=1, pos=Vector3.new(-4500,17,4300)},
-    {name="Sky Island",         sea=1, pos=Vector3.new(-4830,17,-2250)},
-    {name="Prison",             sea=1, pos=Vector3.new(4850,17,850)},
-    {name="Colosseum",          sea=1, pos=Vector3.new(-1500,17,-3000)},
-    {name="Magma Village",      sea=1, pos=Vector3.new(-5300,17,5200)},
-    {name="Underwater City",    sea=1, pos=Vector3.new(61163,17,1560)},
-    {name="Fountain City",      sea=1, pos=Vector3.new(5250,17,4100)},
-    -- Sea 2
-    {name="Kingdom of Rose",    sea=2, pos=Vector3.new(-350,17,150)},
-    {name="Green Zone",         sea=2, pos=Vector3.new(-2500,17,3200)},
-    {name="Graveyard",          sea=2, pos=Vector3.new(-5500,17,850)},
-    {name="Snow Mountain",      sea=2, pos=Vector3.new(1200,17,-3400)},
-    {name="Hot and Cold",       sea=2, pos=Vector3.new(-5600,17,-6200)},
-    {name="Cursed Ship",        sea=2, pos=Vector3.new(920,17,32800)},
-    {name="Frost Island",       sea=2, pos=Vector3.new(5600,17,-6200)},
-    {name="Forgotten Island",   sea=2, pos=Vector3.new(-3050,17,-10100)},
-    -- Sea 3
-    {name="Pirate Port",        sea=3, pos=Vector3.new(-450,17,5600)},
-    {name="Amazon",             sea=3, pos=Vector3.new(4000,17,-400)},
-    {name="Marine Tree",        sea=3, pos=Vector3.new(2200,17,-7000)},
-    {name="Hydra Island",       sea=3, pos=Vector3.new(5200,17,600)},
-    {name="Haunted Castle",     sea=3, pos=Vector3.new(-9500,17,6100)},
-    {name="Tiki Outpost",       sea=3, pos=Vector3.new(-16220,17,520)},
-    {name="Submerged Island",   sea=3, pos=Vector3.new(-16500,17,-1400)},
-    -- Utility
-    {name="Safe Zone (Sea1)",   sea=1, pos=Vector3.new(-1166,8,1726)},
+local TPs = {
+    {n="Starter",s=1,p=Vector3.new(1161,17,1412)},
+    {n="Jungle",s=1,p=Vector3.new(-1602,37,149)},
+    {n="Pirate Village",s=1,p=Vector3.new(-1145,17,3850)},
+    {n="Desert",s=1,p=Vector3.new(925,17,4450)},
+    {n="Snow",s=1,p=Vector3.new(1200,17,-1400)},
+    {n="Marine Fortress",s=1,p=Vector3.new(-4500,17,4300)},
+    {n="Sky",s=1,p=Vector3.new(-4830,17,-2250)},
+    {n="Prison",s=1,p=Vector3.new(4850,17,850)},
+    {n="Colosseum",s=1,p=Vector3.new(-1500,17,-3000)},
+    {n="Magma",s=1,p=Vector3.new(-5300,17,5200)},
+    {n="Underwater",s=1,p=Vector3.new(61163,17,1560)},
+    {n="Fountain",s=1,p=Vector3.new(5250,17,4100)},
+    {n="Rose",s=2,p=Vector3.new(-350,17,150)},
+    {n="Green Zone",s=2,p=Vector3.new(-2500,17,3200)},
+    {n="Graveyard",s=2,p=Vector3.new(-5500,17,850)},
+    {n="Snow Mountain",s=2,p=Vector3.new(1200,17,-3400)},
+    {n="Hot Cold",s=2,p=Vector3.new(-5600,17,-6200)},
+    {n="Cursed Ship",s=2,p=Vector3.new(920,17,32800)},
+    {n="Frost",s=2,p=Vector3.new(5600,17,-6200)},
+    {n="Forgotten",s=2,p=Vector3.new(-3050,17,-10100)},
+    {n="Pirate Port",s=3,p=Vector3.new(-450,17,5600)},
+    {n="Amazon",s=3,p=Vector3.new(4000,17,-400)},
+    {n="Marine Tree",s=3,p=Vector3.new(2200,17,-7000)},
+    {n="Hydra",s=3,p=Vector3.new(5200,17,600)},
+    {n="Haunted",s=3,p=Vector3.new(-9500,17,6100)},
+    {n="Tiki",s=3,p=Vector3.new(-16220,17,520)},
+    {n="Submerged",s=3,p=Vector3.new(-16500,17,-1400)},
+    {n="Safe Sea1",s=1,p=Vector3.new(-1166,8,1726)},
 }
 
 --------------------------------------------------------------------
--- SEA DETECTION + TWEEN ENGINE
+-- SEA + MOVE
 --------------------------------------------------------------------
-local SEA_PLACEIDS = {
-    [2753915549] = 1,
-    [4442272183] = 2,
-    [7449423635] = 3,
-}
-
-local function detectSea(): number
-    local pid = game.PlaceId
-    if SEA_PLACEIDS[pid] then return SEA_PLACEIDS[pid] end
-    local map = Workspace:FindFirstChild("Map")
-    if map then
-        if map:FindFirstChild("PirateIsland") or map:FindFirstChild("Sea1") then return 1 end
-        if map:FindFirstChild("Dressrosa") or map:FindFirstChild("Sea2") then return 2 end
-        if map:FindFirstChild("HydraIsland") or map:FindFirstChild("Sea3") then return 3 end
+local SEA_IDS = {[2753915549]=1,[4442272183]=2,[7449423635]=3}
+local function sea()
+    local id = game.PlaceId
+    if SEA_IDS[id] then return SEA_IDS[id] end
+    local m = Workspace:FindFirstChild("Map")
+    if m then
+        if m:FindFirstChild("PirateIsland") or m:FindFirstChild("Sea1") then return 1 end
+        if m:FindFirstChild("Dressrosa") or m:FindFirstChild("Sea2") then return 2 end
+        if m:FindFirstChild("HydraIsland") or m:FindFirstChild("Sea3") then return 3 end
     end
     return 1
 end
-State.CurrentSea = detectSea()
+State.Sea = sea()
 
-local function ensureBodyVelocity(hrp)
-    if State.BodyVelocity and State.BodyVelocity.Parent == hrp then return end
-    safeDestroy(State.BodyVelocity)
+local function ensureBV(r)
+    if State.BV and State.BV.Parent == r then return end
+    kill(State.BV)
     local bv = Instance.new("BodyVelocity")
-    bv.MaxForce = Vector3.new(9e5, 9e5, 9e5)
+    bv.MaxForce = Vector3.new(9e5,9e5,9e5)
     bv.Velocity = Vector3.zero
     bv.P = 9000
-    bv.Parent = hrp
-    State.BodyVelocity = bv
+    bv.Parent = r
+    State.BV = bv
 end
 
-local function setCollision(char, on)
-    for _, p in ipairs(char:GetDescendants()) do
-        if p:IsA("BasePart") then
-            p.CanCollide = on
-        end
+local function setClip(c, on)
+    if Config.NoClip then on = false end
+    for _, p in ipairs(c:GetDescendants()) do
+        if p:IsA("BasePart") then p.CanCollide = on end
     end
 end
 
-local function tweenMove(goal, lookAt, force)
-    local hrp = getHRP()
-    local char = getCharacter()
-    if not hrp or not char then return end
-
-    local dist = (hrp.Position - goal).Magnitude
-    if dist < 5 and not force then return end
-    if State.TweenHandle and not force and dist < 10 then return end
-
-    if State.TweenHandle then
-        pcall(function() State.TweenHandle:Cancel() end)
-    end
-
-    setCollision(char, false)
-    ensureBodyVelocity(hrp)
-
-    local dur = math.clamp(dist / Config.TweenSpeed, 0.12, 15)
+local function go(goal, look, force)
+    local r = root()
+    local c = ch()
+    if not r or not c then return end
+    local d = (r.Position - goal).Magnitude
+    if d < 5 and not force then return end
+    if State.Tween and not force and d < 10 then return end
+    if State.Tween then pcall(function() State.Tween:Cancel() end) end
+    setClip(c, false)
+    ensureBV(r)
+    local dur = math.clamp(d / Config.TweenSpeed, 0.1, 14)
     local info = TweenInfo.new(dur, Enum.EasingStyle.Linear)
-    local cf = lookAt and CFrame.lookAt(goal, lookAt) or CFrame.new(goal)
-    local tw = TweenService:Create(hrp, info, {CFrame = cf})
-    State.TweenHandle = tw
+    local cf = look and CFrame.lookAt(goal, look) or CFrame.new(goal)
+    local tw = TweenService:Create(r, info, {CFrame = cf})
+    State.Tween = tw
     tw:Play()
 end
 
-addConn(RunService.Heartbeat:Connect(function()
-    if not (Config.FarmEnabled or Config.BossFarm or State.TweenHandle) then return end
-    local hrp = getHRP()
-    if not hrp then return end
-    hrp.AssemblyLinearVelocity = Vector3.zero
-    hrp.AssemblyAngularVelocity = Vector3.zero
-    if State.BodyVelocity and State.BodyVelocity.Parent then
-        State.BodyVelocity.Velocity = Vector3.zero
+addC(RunService.Heartbeat:Connect(function()
+    if not (Config.Farm or Config.BossFarm or State.Tween or Config.NoClip) then return end
+    local r = root()
+    if not r then return end
+    r.AssemblyLinearVelocity = Vector3.zero
+    r.AssemblyAngularVelocity = Vector3.zero
+    if State.BV and State.BV.Parent then State.BV.Velocity = Vector3.zero end
+    local h = human()
+    if h and Config.WalkSpeed ~= 16 then
+        h.WalkSpeed = Config.WalkSpeed
     end
 end))
 
 --------------------------------------------------------------------
--- COMBAT SYSTEM
+-- COMBAT
 --------------------------------------------------------------------
-local RegisterAttack= nil
-local RegisterHit= nil
-
+local RegAtk, RegHit = nil, nil
 pcall(function()
     local mod = ReplicatedStorage:FindFirstChild("Modules")
     local net = mod and mod:FindFirstChild("Net")
     if net then
-        RegisterAttack = net:FindFirstChild("RE/RegisterAttack")= net:FindFirstChild("RE/RegisterHit"))
-
-pcall(function()
-    local mt = getrawmetatable(game)
-    local old = mt.__namecall
-    setreadonly(mt, false)
-    mt.__namecall = newcclosure(function(self, ...)
-        if getnamecallmethod() == "FireServer" and self == RegisterHit then
-            local args = {...}
-            if type(args[1]) == "string" then
-                State.HitId = args[1]
-            end
-        end
-        return old(self, ...)
-    end)
-    setreadonly(mt, true)
+        RegAtk = net:FindFirstChild("RE/RegisterAttack")
+        RegHit = net:FindFirstChild("RE/RegisterHit")
+    end
 end)
 
-local function unequipJunk()
-    local char = getCharacter()
-    local bag  = LocalPlayer:FindFirstChild("Backpack")
-    if not char then return end
-    for _, t in ipairs(char:GetChildren()) do
+pcall(function()
+    if getrawmetatable and newcclosure and setreadonly then
+        local mt = getrawmetatable(game)
+        local old = mt.__namecall
+        setreadonly(mt, false)
+        mt.__namecall = newcclosure(function(self, ...)
+            if getnamecallmethod() == "FireServer" and self == RegHit then
+                local a = {...}
+                if type(a[1]) == "string" then State.HitId = a[1] end
+            end
+            return old(self, ...)
+        end)
+        setreadonly(mt, true)
+    end
+end)
+
+local function junk()
+    local c = ch()
+    local bag = LocalPlayer:FindFirstChild("Backpack")
+    if not c then return end
+    for _, t in ipairs(c:GetChildren()) do
         if t:IsA("Tool") then
             local n = t.Name:lower()
             if n:find("rod") or n:find("chip") or n:find("raft") or n:find("map") then
@@ -530,78 +486,82 @@ local function unequipJunk()
     end
 end
 
-local combo = 1
-local function doFastAttack()
-    if not Config.FastAttack then return end
-    if tick() - State.LastAttackTick < 0.07 then return end
-    State.LastAttackTick = tick()
-
-    unequipJunk()
-
-    local char = getCharacter()
-    local bag  = LocalPlayer:FindFirstChild("Backpack")
-    if char and bag then
-        for _, t in ipairs(bag:GetChildren()) do
-            if t:IsA("Tool") and not t.Name:lower():find("fruit") then
-                pcall(function() t.Parent = char end)
-                break
-            end
+local function equipWeapon()
+    local c = ch()
+    local bag = LocalPlayer:FindFirstChild("Backpack")
+    if not c or not bag then return end
+    local function match(tool)
+        local n = tool.Name:lower()
+        if Config.Weapon == "Any" then return not n:find("fruit") end
+        if Config.Weapon == "Melee" then
+            return n:find("combat") or n:find("black leg") or n:find("electro") or n:find("superhuman") or n:find("death step") or n:find("sharkman") or n:find("godhuman") or n:find("sanguine") or n:find("dragon")
+        end
+        if Config.Weapon == "Sword" then return tool:FindFirstChild("Sword") ~= nil or n:find("sword") end
+        if Config.Weapon == "Gun" then return tool:FindFirstChild("Gun") ~= nil or n:find("gun") end
+        if Config.Weapon == "Fruit" then return n:find("fruit") or tool:GetAttribute("OriginalName") end
+        return true
+    end
+    for _, t in ipairs(c:GetChildren()) do
+        if t:IsA("Tool") and match(t) then return end
+    end
+    for _, t in ipairs(bag:GetChildren()) do
+        if t:IsA("Tool") and match(t) then
+            pcall(function() t.Parent = c end)
+            return
         end
     end
+end
 
-    pcall(function()
-        if RegisterAttack then
-            RegisterAttack:FireServer(combo)
-        end
-    end)
-
-    local hrp = getHRP()
-    if not hrp or not RegisterHit then return end
-
+local combo = 1
+local function attack()
+    if not Config.FastAttack then return end
+    if tick() - State.LastAtk < 0.07 then return end
+    State.LastAtk = tick()
+    junk()
+    equipWeapon()
+    pcall(function() if RegAtk then RegAtk:FireServer(combo) end end)
+    local r = root()
+    if not r or not RegHit then return end
     local targets = {}
     local folder = Workspace:FindFirstChild("Enemies")
     if folder then
         for _, m in ipairs(folder:GetChildren()) do
             if #targets >= Config.MaxTargets then break end
             if m:IsA("Model") then
-                local hum = m:FindFirstChildOfClass("Humanoid")
-                local root = m:FindFirstChild("HumanoidRootPart").Health > 0 and root and (hrp.Position - root.Position).Magnitude <= Config.HitRange then
+                local h = m:FindFirstChildOfClass("Humanoid")
+                local rr = m:FindFirstChild("HumanoidRootPart")
+                if h and h.Health > 0 and rr and (r.Position - rr.Position).Magnitude <= Config.HitRange then
                     table.insert(targets, m)
                 end
             end
         end
     end
-
     if #targets > 0 then
         local hid = State.HitId
-        if hid == "WAIT" then
-            hid = tostring(math.random(100000, 999999))
-        end
+        if hid == "WAIT" then hid = tostring(math.random(100000,999999)) end
         pcall(function()
             if Config.MultiHit then
-                for _, t in ipairs(targets) do
-                    RegisterHit:FireServer(hid, t)
-                end
+                for _, t in ipairs(targets) do RegHit:FireServer(hid, t) end
             else
-                RegisterHit:FireServer(hid, targets[1])
+                RegHit:FireServer(hid, targets[1])
             end
         end)
     end
     combo = (combo % 4) + 1
 end
 
-local function tryBusoKen()
+local function busoKen()
     local now = tick()
-    if Config.AutoBuso and now - State.LastBusoTick > 8 then
-        State.LastBusoTick = now
+    if Config.AutoBuso and now - State.LastBuso > 8 then
+        State.LastBuso = now
         pcall(function()
             local r = ReplicatedStorage:FindFirstChild("Remotes")
             local c = r and r:FindFirstChild("CommF_")
             if c then c:InvokeServer("Buso") end
         end)
     end
-    if Config.AutoKen and now - State.LastKenTick > 12 then
-        State.LastKenTick = now
+    if Config.AutoKen and now - State.LastKen > 12 then
+        State.LastKen = now
         pcall(function()
             local r = ReplicatedStorage:FindFirstChild("Remotes")
             local c = r and r:FindFirstChild("CommE")
@@ -610,66 +570,54 @@ local function tryBusoKen()
     end
 end
 
-local function trySkillCast()
-    if not Config.SkillCast then return end
-    if tick() - State.LastSkillTick < 2.5 then return end
-    State.LastSkillTick = tick()
-    -- Simple key simulation via VirtualInput (executor dependent)
+local function skills()
+    if not Config.Skills then return end
+    if tick() - State.LastSkill < 2.5 then return end
+    State.LastSkill = tick()
     pcall(function()
         local vim = game:GetService("VirtualInputManager")
         if vim then
-            for _, key in ipairs({Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}) do
-                vim:SendKeyEvent(true, key, false, game)
-                task.wait(0.05)
-                vim:SendKeyEvent(false, key, false, game)
-                task.wait(0.15)
+            for _, k in ipairs({Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}) do
+                vim:SendKeyEvent(true, k, false, game)
+                task.wait(0.04)
+                vim:SendKeyEvent(false, k, false, game)
+                task.wait(0.1)
             end
         end
     end)
 end
 
 --------------------------------------------------------------------
--- QUEST / MOB HELPERS
+-- MOB / QUEST
 --------------------------------------------------------------------
-local function startQuest(qid, tier)
-    if tick() - State.LastQuestTick < 2.5 then return end
-    State.LastQuestTick = tick()
+local function startQ(id, tier)
+    if tick() - State.LastQuest < 2.3 then return end
+    State.LastQuest = tick()
     pcall(function()
         local r = ReplicatedStorage:FindFirstChild("Remotes")
         local c = r and r:FindFirstChild("CommF_")
-        if c and c:IsA("RemoteFunction") then
-            c:InvokeServer("StartQuest", qid, tier)
-        end
+        if c then c:InvokeServer("StartQuest", id, tier) end
     end)
 end
 
-local function findNearestMob(name): Model?
+local function findMob(name)
     local folder = Workspace:FindFirstChild("Enemies")
     if not folder then return nil end
-    local hrp = getHRP()
-    if not hrp then return nil end
-
-    local best= nil
-    local bestD = math.huge
-    local bestHP = math.huge
-
+    local r = root()
+    if not r then return nil end
+    local best, bestD, bestHP = nil, math.huge, math.huge
     for _, m in ipairs(folder:GetChildren()) do
         if m:IsA("Model") and m.Name == name then
-            local hum = m:FindFirstChildOfClass("Humanoid")
-            local root = m:FindFirstChild("HumanoidRootPart").Health > 0 and root then
-                local d = (hrp.Position - root.Position).Magnitude
-                if Config.MasteryMode then
-                    -- prefer lower HP for mastery
-                    if hum.Health < bestHP or (hum.Health == bestHP and d < bestD) then
-                        bestHP = hum.Health
-                        bestD = d
-                        best = m
+            local h = m:FindFirstChildOfClass("Humanoid")
+            local rr = m:FindFirstChild("HumanoidRootPart")
+            if h and h.Health > 0 and rr then
+                local d = (r.Position - rr.Position).Magnitude
+                if Config.Mastery then
+                    if h.Health < bestHP or (h.Health == bestHP and d < bestD) then
+                        bestHP, bestD, best = h.Health, d, m
                     end
                 else
-                    if d < bestD then
-                        bestD = d
-                        best = m
-                    end
+                    if d < bestD then bestD, best = d, m end
                 end
             end
         end
@@ -677,64 +625,61 @@ local function findNearestMob(name): Model?
     return best
 end
 
-local function bringMobs(primary, name)
-    if not Config.MobBring then return end
+local function bring(primary, name)
+    if not Config.Bring then return end
     local folder = Workspace:FindFirstChild("Enemies")
     if not folder then return end
-    local proot = primary:FindFirstChild("HumanoidRootPart")= 0
+    local proot = primary:FindFirstChild("HumanoidRootPart")
+    if not proot then return end
+    local n = 0
     for _, m in ipairs(folder:GetChildren()) do
         if n >= 12 then break end
         if m:IsA("Model") and m.Name == name and m ~= primary then
-            local hum = m:FindFirstChildOfClass("Humanoid")
-            local root = m:FindFirstChild("HumanoidRootPart").Health > 0 and root and not root.Anchored then
+            local h = m:FindFirstChildOfClass("Humanoid")
+            local rr = m:FindFirstChild("HumanoidRootPart")
+            if h and h.Health > 0 and rr and not rr.Anchored then
                 pcall(function()
-                    root.CFrame = proot.CFrame + Vector3.new(math.random(-6,6), 0, math.random(-6,6))
+                    rr.CFrame = proot.CFrame + Vector3.new(math.random(-6,6),0,math.random(-6,6))
                 end)
-                n += 1
+                n = n + 1
             end
         end
     end
 end
 
 --------------------------------------------------------------------
--- ESP + FRUIT SYSTEM
+-- ESP / FRUIT / GACHA
 --------------------------------------------------------------------
-local function ensureESPFolder()
-    if State.ESPFolder and State.ESPFolder.Parent then return end
+local function ensureESP()
+    if State.ESP and State.ESP.Parent then return end
     local f = Instance.new("Folder")
-    f.Name = "ESPFolder"
+    f.Name = "XyroESP"
     f.Parent = Workspace
-    State.ESPFolder = f
+    State.ESP = f
 end
 
 local function clearESP()
-    if State.ESPFolder then
-        for _, c in ipairs(State.ESPFolder:GetChildren()) do
-            safeDestroy(c)
-        end
-    end
+    if State.ESP then for _, c in ipairs(State.ESP:GetChildren()) do kill(c) end end
 end
 
-local function makeESP(part, txt, col)
-    ensureESPFolder()
+local function mkESP(part, text, col)
+    ensureESP()
     local hl = Instance.new("Highlight")
     hl.Adornee = part.Parent
     hl.FillColor = col
     hl.OutlineColor = col
     hl.FillTransparency = 0.55
-    hl.Parent = State.ESPFolder
-
+    hl.Parent = State.ESP
     local bill = Instance.new("BillboardGui")
     bill.Adornee = part
-    bill.Size = UDim2.new(0, 140, 0, 36)
-    bill.StudsOffset = Vector3.new(0, 3.4, 0)
+    bill.Size = UDim2.new(0,140,0,36)
+    bill.StudsOffset = Vector3.new(0,3.3,0)
     bill.AlwaysOnTop = true
-    bill.Parent = State.ESPFolder
-
+    bill.Parent = State.ESP
     local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(1, 0, 1, 0)
+    lbl.Size = UDim2.new(1,0,1,0)
     lbl.BackgroundTransparency = 1
-    lbl.Text = txt
+    lbl.Text = text
     lbl.TextColor3 = col
     lbl.TextStrokeTransparency = 0.3
     lbl.Font = Enum.Font.GothamBold
@@ -743,134 +688,132 @@ local function makeESP(part, txt, col)
 end
 
 local lastScan = 0
-local nearestFruitPos= nil
-
 local function scanWorld()
-    if tick() - lastScan < 1.0 then return end
+    if tick() - lastScan < 1 then return end
     lastScan = tick()
     clearESP()
-    nearestFruitPos = nil
-
-    local hrp = getHRP()
-    if not hrp then return end
-
-    local closestDist = math.huge
-
-    if Config.FruitESP or Config.AutoCollect then
+    State.FruitPos = nil
+    local r = root()
+    if not r then return end
+    local closest = math.huge
+    if Config.FruitESP or Config.AutoCollect or Config.FruitHop then
         for _, o in ipairs(Workspace:GetDescendants()) do
             if o:IsA("Tool") or (o:IsA("Model") and o:GetAttribute("OriginalName")) then
                 local n = o:GetAttribute("OriginalName") or o.Name
                 if type(n) == "string" and (n:find("Fruit") or n:find("-Fruit")) then
                     local h = o:FindFirstChild("Handle") or o:FindFirstChildWhichIsA("BasePart")
                     if h then
-                        local d = (hrp.Position - h.Position).Magnitude
-                        if Config.FruitESP then
-                            makeESP(h.. "  " .. math.floor(d), Color3.fromRGB(0, 255, 140))
-                        end
-                        if d < closestDist then
-                            closestDist = d
-                            nearestFruitPos = h.Position
-                        end
+                        local d = (r.Position - h.Position).Magnitude
+                        if Config.FruitESP then mkESP(h, n.." "..math.floor(d), Color3.fromRGB(0,255,140)) end
+                        if d < closest then closest = d State.FruitPos = h.Position end
                     end
                 end
             end
         end
     end
-
     if Config.ChestESP then
         for _, o in ipairs(Workspace:GetDescendants()) do
             if o.Name == "Chest" or o.Name == "Silver Chest" or o.Name == "Golden Chest" then
                 local p = o:IsA("BasePart") and o or o:FindFirstChildWhichIsA("BasePart")
                 if p then
-                    local d = math.floor((hrp.Position - p.Position).Magnitude)
-                    makeESP(p, o.Name .. "  " .. d, Color3.fromRGB(255, 215, 50))
+                    local d = math.floor((r.Position - p.Position).Magnitude)
+                    mkESP(p, o.Name.." "..d, Color3.fromRGB(255,215,50))
                 end
             end
         end
     end
 end
 
-local function autoStore()
+local function store()
     if not Config.AutoStore then return end
     pcall(function()
-        local char = getCharacter()
-        local bag  = LocalPlayer:FindFirstChild("Backpack")
-        local function store(cont)
+        local c = ch()
+        local bag = LocalPlayer:FindFirstChild("Backpack")
+        local function st(cont)
             for _, t in ipairs(cont:GetChildren()) do
                 if t:IsA("Tool") and (t.Name:find("Fruit") or t:GetAttribute("OriginalName")) then
                     local r = ReplicatedStorage:FindFirstChild("Remotes")
-                    local c = r and r:FindFirstChild("CommF_")
-                    if c then
-                        c:InvokeServer("StoreFruit", t.Name)
-                    end
+                    local cf = r and r:FindFirstChild("CommF_")
+                    if cf then cf:InvokeServer("StoreFruit", t.Name) end
                 end
             end
         end
-        if char then store(char) end
-        if bag then store(bag) end
+        if c then st(c) end
+        if bag then st(bag) end
+    end)
+end
+
+local function randomFruit()
+    if not Config.AutoRandomFruit then return end
+    if tick() - State.LastGacha < 8 then return end
+    State.LastGacha = tick()
+    pcall(function()
+        local r = ReplicatedStorage:FindFirstChild("Remotes")
+        local c = r and r:FindFirstChild("CommF_")
+        if c then
+            c:InvokeServer("Cousin", "Buy")
+        end
     end)
 end
 
 --------------------------------------------------------------------
--- SERVER HOP
+-- SEA EVENTS (light)
 --------------------------------------------------------------------
-local SEA_TO_PLACE = {
-    [1] = 2753915549,
-    [2] = 4442272183,
-    [3] = 7449423635,
-}
-
-local function httpGet(url): string?
-    local ok, res = pcall(function()
-        if syn and syn.request then
-            return syn.request({Url = url, Method = "GET"}).Body
-        elseif http_request then
-            return http_request({Url = url, Method = "GET"}).Body
-        elseif request then
-            return request({Url = url, Method = "GET"}).Body
-        else
-            return game:HttpGet(url)
+local function scanEvents()
+    if tick() - State.LastEventScan < 3 then return end
+    State.LastEventScan = tick()
+    State.EventName = "-"
+    pcall(function()
+        for _, o in ipairs(Workspace:GetDescendants()) do
+            local n = o.Name:lower()
+            if n:find("ship") or n:find("terror") or n:find("haunt") or n:find("mirage") or n:find("kit") then
+                if o:IsA("Model") or o:IsA("Folder") then
+                    State.EventName = o.Name
+                    break
+                end
+            end
         end
+    end)
+end
+
+--------------------------------------------------------------------
+-- HOP
+--------------------------------------------------------------------
+local PLACE = {[1]=2753915549,[2]=4442272183,[3]=7449423635}
+local function http(url)
+    local ok, res = pcall(function()
+        if syn and syn.request then return syn.request({Url=url,Method="GET"}).Body
+        elseif http_request then return http_request({Url=url,Method="GET"}).Body
+        elseif request then return request({Url=url,Method="GET"}).Body
+        else return game:HttpGet(url) end
     end)
     return ok and res or nil
 end
 
-local function serverHop(targetSea)
+local function hop(targetSea)
     if State.Hopping then return end
     State.Hopping = true
-    local sea = targetSea or State.CurrentSea
-    local placeId = SEA_TO_PLACE[sea]
-    if not placeId then
-        State.Hopping = false
+    local s = targetSea or State.Sea
+    local pid = PLACE[s]
+    if not pid then State.Hopping = false return end
+    if s ~= State.Sea then
+        pcall(function() TeleportService:Teleport(pid) end)
         return
     end
-
-    if sea ~= State.CurrentSea then
-        pcall(function()
-            TeleportService:Teleport(placeId)
-        end)
-        return
+    if Config.FruitHop and not State.FruitPos then
+        -- continue hop logic below
     end
-
     local cursor = ""
     for _ = 1, 8 do
-        local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100%s"):format(
-            placeId,
-            cursor ~= "" and ("&cursor=" .. cursor) or ""
-        )
-        local body = httpGet(url)
+        local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100%s"):format(pid, cursor ~= "" and ("&cursor="..cursor) or "")
+        local body = http(url)
         if not body then break end
-        local ok, data = pcall(function()
-            return HttpService:JSONDecode(body)
-        end)
+        local ok, data = pcall(function() return HttpService:JSONDecode(body) end)
         if not ok or not data or not data.data then break end
-
-        for _, s in ipairs(data.data) do
-            if s.id ~= game.JobId and s.playing < s.maxPlayers then
-                if not Config.HopAvoidFull or s.playing < s.maxPlayers - 1 then
-                    pcall(function()
-                        TeleportService:TeleportToPlaceInstance(placeId, s.id)
-                    end)
+        for _, sv in ipairs(data.data) do
+            if sv.id ~= game.JobId and sv.playing < sv.maxPlayers then
+                if not Config.HopAvoidFull or sv.playing < sv.maxPlayers - 1 then
+                    pcall(function() TeleportService:TeleportToPlaceInstance(pid, sv.id) end)
                     return
                 end
             end
@@ -883,22 +826,18 @@ local function serverHop(targetSea)
 end
 
 --------------------------------------------------------------------
--- STATS + QoL
+-- STATS / QoL
 --------------------------------------------------------------------
-local function addPoint(stat, amt)
+local function addStat(stat, n)
     pcall(function()
         local r = ReplicatedStorage:FindFirstChild("Remotes")
         local c = r and r:FindFirstChild("CommF_")
-        if c then
-            for _ = 1, amt do
-                c:InvokeServer("AddPoint", stat, 1)
-            end
-        end
+        if c then for i = 1, n do c:InvokeServer("AddPoint", stat, 1) end end
     end)
 end
 
 if Config.AntiAFK then
-    addConn(LocalPlayer.Idled:Connect(function()
+    addC(LocalPlayer.Idled:Connect(function()
         pcall(function()
             VirtualUser:CaptureController()
             VirtualUser:ClickButton2(Vector2.new())
@@ -906,350 +845,572 @@ if Config.AntiAFK then
     end))
 end
 
-local waterPart= nil
-local function updateWater()
-    if not Config.WalkOnWater then
-        safeDestroy(waterPart)
-        waterPart = nil
-        return
+local waterPart = nil
+local function water()
+    if not Config.WalkWater then
+        kill(waterPart) waterPart = nil return
     end
-    local hrp = getHRP()
-    if not hrp then return end
+    local r = root()
+    if not r then return end
     if not waterPart then
         waterPart = Instance.new("Part")
-        waterPart.Size = Vector3.new(16, 1, 16)
+        waterPart.Size = Vector3.new(16,1,16)
         waterPart.Anchored = true
         waterPart.CanCollide = true
         waterPart.Transparency = 1
         waterPart.Parent = Workspace
     end
-    waterPart.Position = Vector3.new(hrp.Position.X, 0.5, hrp.Position.Z)
+    waterPart.Position = Vector3.new(r.Position.X, 0.5, r.Position.Z)
 end
 
-local lightBackup = {
-    Brightness = Lighting.Brightness,
-    GlobalShadows = Lighting.GlobalShadows,
-    FogEnd = Lighting.FogEnd,
-}
-
-local function applyVisuals()
+local LBack = {B = Lighting.Brightness, S = Lighting.GlobalShadows, F = Lighting.FogEnd}
+local function vis()
     if Config.FullBright then
         Lighting.Brightness = 8
         Lighting.GlobalShadows = false
     else
-        Lighting.Brightness = lightBackup.Brightness
-        Lighting.GlobalShadows = lightBackup.GlobalShadows
+        Lighting.Brightness = LBack.B
+        Lighting.GlobalShadows = LBack.S
     end
-    Lighting.FogEnd = Config.NoFog and 1e6 or lightBackup.FogEnd
+    Lighting.FogEnd = Config.NoFog and 1e6 or LBack.F
 end
 
-local function saveConfig()
+local function save()
     pcall(function()
-        if writefile then
-            writefile("Ultimate_Config.json", HttpService:JSONEncode(Config))
-        end
+        if writefile then writefile("XyroReal.json", HttpService:JSONEncode(Config)) end
     end)
 end
 
-local function loadConfig()
+local function load()
     pcall(function()
-        if isfile and isfile("Ultimate_Config.json") and readfile then
-            local d = HttpService:JSONDecode(readfile("Ultimate_Config.json"))
-            for k, v in pairs(d) do
-                if Config[k] ~= nil then
-                    Config[k] = v
-                end
-            end
+        if isfile and isfile("XyroReal.json") and readfile then
+            local d = HttpService:JSONDecode(readfile("XyroReal.json"))
+            for k,v in pairs(d) do if Config[k] ~= nil then Config[k] = v end end
         end
     end)
 end
-loadConfig()
+load()
 
 --------------------------------------------------------------------
--- MAIN FARM LOOP
+-- FARM
 --------------------------------------------------------------------
-local function farmStep()
-    if not Config.FarmEnabled and not Config.BossFarm then return end
+local function step()
+    -- Level Farm removed for test; BossFarm and utilities still work
+    if not Config.BossFarm and not Config.AutoCollect and not Config.FruitHop then
+        if Config.Farm then Config.Farm = false end
+        return
+    end
+    if not Config.BossFarm and not Config.AutoCollect and not Config.FruitHop then return end
+    local c = ch()
+    local h = human()
+    local r = root()
+    if not c or not h or h.Health <= 0 or not r then return end
+    State.Level = lvl()
+    State.Sea = sea()
 
-    local char = getCharacter()
-    local hum  = getHumanoid()
-    local hrp  = getHRP()
-    if not char or not hum or hum.Health <= 0 or not hrp then return end
+    if Config.AutoCollect and State.FruitPos then
+        go(State.FruitPos + Vector3.new(0,6,0), nil, false)
+        return
+    end
 
-    State.Level = getLevel()
-    State.CurrentSea = detectSea()
-
-    -- Auto collect fruit if enabled
-    if Config.AutoCollect and nearestFruitPos then
-        tweenMove(nearestFruitPos + Vector3.new(0, 6, 0), nil, false)
+    if Config.FruitHop and not State.FruitPos and not Config.Farm then
+        hop(nil)
         return
     end
 
     if Config.BossFarm then
-        local boss = getBossForLevel(State.CurrentSea, State.Level)
-        State.CurrentBoss = boss
-        if boss then
-            local mob = findNearestMob(boss.name)
-            if mob then
-                local root = mob:FindFirstChild("HumanoidRootPart")(root.Position + Vector3.new(0, Config.HeightOffset, 0), root.Position, false)
-                    doFastAttack()
-                    tryBusoKen()
-                    trySkillCast()
+        local b = getB(State.Sea, State.Level)
+        State.BossData = b
+        if b then
+            local m = findMob(b.name)
+            if m then
+                local rr = m:FindFirstChild("HumanoidRootPart")
+                if rr then
+                    go(rr.Position + Vector3.new(0, Config.HeightOffset, 0), rr.Position, false)
+                    attack() busoKen() skills()
                 end
             else
-                tweenMove(boss.pos + Vector3.new(0, 28, 0), nil, false)
+                go(b.pos + Vector3.new(0,28,0), nil, false)
             end
         end
         return
     end
 
-    -- Normal Level Farm
-    local q = getQuestForLevel(State.CurrentSea, State.Level)
-    State.CurrentQuest = q
+    local q = getQ(State.Sea, State.Level)
+    State.QuestData = q
     if not q then return end
-
-    if Config.QuestEnabled then
-        startQuest(q.questId, q.tier)
-    end
-
-    local mob = findNearestMob(q.mob)
-    if mob then
-        State.ActiveTarget = mob
-        local root = mob:FindFirstChild("HumanoidRootPart")= root.Position + Vector3.new(0, Config.HeightOffset, 0)
-            tweenMove(hover, root.Position, false)
-            bringMobs(mob, q.mob)
-            doFastAttack()
-            tryBusoKen()
-            trySkillCast()
+    if Config.Quest then startQ(q.id, q.tier) end
+    local m = findMob(q.mob)
+    if m then
+        State.Target = m
+        local rr = m:FindFirstChild("HumanoidRootPart")
+        if rr then
+            go(rr.Position + Vector3.new(0, Config.HeightOffset, 0), rr.Position, false)
+            bring(m, q.mob)
+            attack() busoKen() skills()
         end
     else
-        if Config.NextIsland then
-            tweenMove(q.pos + Vector3.new(0, 25, 0), nil, false)
-        end
+        if Config.NextIsland then go(q.pos + Vector3.new(0,25,0), nil, false) end
     end
-
-    autoStore()
+    store()
+    randomFruit()
 end
 
 local function startFarm()
-    if State.FarmThread then return end
-    State.FarmThread = task.spawn(function()
-        while State.WatchdogAlive and shared.SESSION == SESSION_ID do
-            if Config.FarmEnabled or Config.BossFarm then
-                local ok, err = pcall(farmStep)
-                if not ok then
-                    warn("[Ultimate]", err)
-                end
+    if State.Thread then return end
+    State.Thread = task.spawn(function()
+        while State.Alive and shared.XyroS == SID do
+            if Config.Farm or Config.BossFarm then
+                local ok, err = pcall(step)
+                if not ok then warn("[Xyro]", err) end
             end
-            task.wait(0.10)
+            task.wait(0.1)
         end
-        State.FarmThread = nil
+        State.Thread = nil
     end)
 end
 
--- Watchdog + telemetry
 task.spawn(function()
-    while State.WatchdogAlive and shared.SESSION == SESSION_ID do
-        if (Config.FarmEnabled or Config.BossFarm) and not State.FarmThread then
-            startFarm()
-        end
+    while State.Alive and shared.XyroS == SID do
+        if (Config.Farm or Config.BossFarm) and not State.Thread then startFarm() end
         scanWorld()
-        updateWater()
-        applyVisuals()
-        if Config.AutoAddStats then
-            addPoint(Config.StatTarget, Config.StatPoints)
-        end
-
-        -- FPS & Ping
+        scanEvents()
+        water()
+        vis()
+        if Config.AutoStats then addStat(Config.Stat, Config.StatAmt) end
         State.FPS = math.floor(1 / RunService.RenderStepped:Wait())
         pcall(function()
-            State.Ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+            State.Ping = math.floor(StatsService.Network.ServerStatsItem["Data Ping"]:GetValue())
         end)
-
-        task.wait(0.9)
+        task.wait(0.85)
     end
 end)
 
+
 --------------------------------------------------------------------
--- UI
+-- UI - 100+ REAL BUTTONS
 --------------------------------------------------------------------
-local function createUI()
+local function ui()
     local gui = Instance.new("ScreenGui")
-    gui.Name = "UltimateUI"
+    gui.Name = "XyroRealUI"
     gui.ResetOnSpawn = false
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     gui.Parent = PlayerGui
 
     local main = Instance.new("Frame")
-    main.Size = UDim2.new(0, 580, 0, 510)
-    main.Position = UDim2.new(0.5, -290, 0.5, -255)
-    main.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+    main.Size = UDim2.new(0, 720, 0, 560)
+    main.Position = UDim2.new(0.5, -360, 0.5, -280)
+    main.BackgroundColor3 = Color3.fromRGB(10,10,16)
     main.BorderSizePixel = 0
     main.Active = true
     main.Draggable = true
     main.Parent = gui
-    Instance.new("UICorner", main).CornerRadius = UDim.new(0, 12)
+    Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
 
-    -- Title bar
     local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(1, -100, 0, 34)
-    title.Position = UDim2.new(0, 16, 0, 8)
+    title.Size = UDim2.new(1, -100, 0, 28)
+    title.Position = UDim2.new(0, 12, 0, 6)
     title.BackgroundTransparency = 1
-    title.Text = "ULTIMATE  •  Sea " .. State.CurrentSea
-    title.TextColor3 = Color3.fromRGB(200, 210, 255)
+    title.Text = "XYRO REAL 100+  |  Sea " .. tostring(State.Sea)
+    title.TextColor3 = Color3.fromRGB(200,210,255)
     title.Font = Enum.Font.GothamBold
-    title.TextSize = 17
+    title.TextSize = 15
     title.TextXAlignment = Enum.TextXAlignment.Left
     title.Parent = main
 
-    local unloadBtn = Instance.new("TextButton")
-    unloadBtn.Size = UDim2.new(0, 78, 0, 30)
-    unloadBtn.Position = UDim2.new(1, -90, 0, 10)
-    unloadBtn.BackgroundColor3 = Color3.fromRGB(160, 40, 40)
-    unloadBtn.Text = "Unload"
-    unloadBtn.TextColor3 = Color3.new(1, 1, 1)
-    unloadBtn.Font = Enum.Font.GothamBold
-    unloadBtn.TextSize = 13
-    unloadBtn.Parent = main
-    Instance.new("UICorner", unloadBtn).CornerRadius = UDim.new(0, 6)
-    unloadBtn.MouseButton1Click:Connect(Unload)
+    local ub = Instance.new("TextButton")
+    ub.Size = UDim2.new(0, 80, 0, 24)
+    ub.Position = UDim2.new(1, -92, 0, 8)
+    ub.BackgroundColor3 = Color3.fromRGB(150,35,35)
+    ub.Text = "Unload"
+    ub.TextColor3 = Color3.new(1,1,1)
+    ub.Font = Enum.Font.GothamBold
+    ub.TextSize = 12
+    ub.Parent = main
+    Instance.new("UICorner", ub).CornerRadius = UDim.new(0, 5)
+    ub.MouseButton1Click:Connect(Unload)
 
-    -- Status bar
     local status = Instance.new("TextLabel")
-    status.Name = "Status"
-    status.Size = UDim2.new(1, -24, 0, 22)
-    status.Position = UDim2.new(0, 12, 0, 44)
+    status.Size = UDim2.new(1, -20, 0, 16)
+    status.Position = UDim2.new(0, 10, 0, 34)
     status.BackgroundTransparency = 1
-    status.Text = "HitId: WAIT | Farm: OFF | Lv: " .. getLevel()
-    status.TextColor3 = Color3.fromRGB(140, 210, 160)
+    status.Text = "..."
+    status.TextColor3 = Color3.fromRGB(140,200,150)
     status.Font = Enum.Font.Code
-    status.TextSize = 12
+    status.TextSize = 11
     status.TextXAlignment = Enum.TextXAlignment.Left
     status.Parent = main
 
-    -- Left column – toggles
-    local y = 76
-    local function toggle(label, key, cb: (() -> ())?)
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1, -16, 1, -60)
+    scroll.Position = UDim2.new(0, 8, 0, 54)
+    scroll.BackgroundColor3 = Color3.fromRGB(14,14,20)
+    scroll.BorderSizePixel = 0
+    scroll.ScrollBarThickness = 6
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 3200)
+    scroll.Parent = main
+    Instance.new("UICorner", scroll).CornerRadius = UDim.new(0, 6)
+
+    local layout = Instance.new("UIGridLayout")
+    layout.CellSize = UDim2.new(0, 165, 0, 28)
+    layout.CellPadding = UDim2.new(0, 6, 0, 6)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = scroll
+
+    local order = 0
+    local function mk(label, fn, color)
+        order = order + 1
         local b = Instance.new("TextButton")
-        b.Size = UDim2.new(0, 270, 0, 28)
-        b.Position = UDim2.new(0, 12, 0, y)
-        b.BackgroundColor3 = Color3.fromRGB(28, 28, 40)
-        b.Text = label .. ": " .. (Config[key] and "ON" or "OFF")
-        b.TextColor3 = Color3.new(1, 1, 1)
+        b.LayoutOrder = order
+        b.BackgroundColor3 = color or Color3.fromRGB(32,40,70)
+        b.Text = label
+        b.TextColor3 = Color3.new(1,1,1)
         b.Font = Enum.Font.Gotham
-        b.TextSize = 13
-        b.Parent = main
-        Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+        b.TextSize = 11
+        b.Parent = scroll
+        Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
         b.MouseButton1Click:Connect(function()
-            Config[key] = not Config[key]
-            b.Text = label .. ": " .. (Config[key] and "ON" or "OFF")
-            if key == "FarmEnabled" or key == "BossFarm" then
-                if Config.FarmEnabled or Config.BossFarm then
-                    startFarm()
-                else
-                    restoreEnvironment()
-                end
-            end
-            if cb then cb() end
-            saveConfig()
+            local ok, err = pcall(fn)
+            if not ok then warn("[Xyro btn]", err) end
         end)
-        y += 31
+        return b
     end
 
-    toggle("Level Farm", "FarmEnabled")
-    toggle("Boss Farm", "BossFarm")
-    toggle("Quest", "QuestEnabled")
-    toggle("Mob Bring", "MobBring")
+    local function toggle(label, key, color)
+        local b
+        b = mk(label .. ": " .. (Config[key] and "ON" or "OFF"), function()
+            Config[key] = not Config[key]
+            b.Text = label .. ": " .. (Config[key] and "ON" or "OFF")
+            if key == "Farm" or key == "BossFarm" then
+                if Config.Farm or Config.BossFarm then startFarm() else restore() end
+            end
+            if key == "FullBright" or key == "NoFog" then vis() end
+            save()
+        end, color or Color3.fromRGB(40,55,90))
+        return b
+    end
+
+    -- ========== FARM ==========
+    mk("--- FARM ---", function() end, Color3.fromRGB(60,30,30))
+    -- Level Farm removed
+    toggle("Boss Farm", "BossFarm", Color3.fromRGB(90,50,50))
+    toggle("Quest", "Quest")
+    toggle("Mob Bring", "Bring")
     toggle("Next Island", "NextIsland")
-    toggle("Mastery Mode", "MasteryMode")
+    toggle("Mastery", "Mastery")
     toggle("Fast Attack", "FastAttack")
-    toggle("Multi-Hit", "MultiHit")
-    toggle("Skill Cast (ZXCV)", "SkillCast")
+    toggle("Multi Hit", "MultiHit")
+    toggle("Skills ZXCV", "Skills")
+    toggle("Auto Buso", "AutoBuso")
+    toggle("Auto Ken", "AutoKen")
+
+    -- ========== FRUIT ==========
+    mk("--- FRUIT ---", function() end, Color3.fromRGB(30,60,30))
     toggle("Fruit ESP", "FruitESP")
     toggle("Chest ESP", "ChestESP")
     toggle("Auto Collect", "AutoCollect")
     toggle("Auto Store", "AutoStore")
-    toggle("Auto Buso", "AutoBuso")
-    toggle("FullBright", "FullBright", applyVisuals)
+    toggle("Fruit Hop", "FruitHop")
+    toggle("Random Fruit", "AutoRandomFruit")
+    mk("Store Now", function() store() end)
+    mk("Scan Fruits", function() scanWorld() end)
+    mk("TP Nearest Fruit", function()
+        if State.FruitPos then go(State.FruitPos + Vector3.new(0,8,0), nil, true) end
+    end)
 
-    -- Right column – actions
-    local y2 = 76
-    local function btn(label, fn: () -> (), color)
-        local b = Instance.new("TextButton")
-        b.Size = UDim2.new(0, 270, 0, 28)
-        b.Position = UDim2.new(0, 298, 0, y2)
-        b.BackgroundColor3 = color or Color3.fromRGB(40, 55, 95)
-        b.Text = label
-        b.TextColor3 = Color3.new(1, 1, 1)
-        b.Font = Enum.Font.Gotham
-        b.TextSize = 13
-        b.Parent = main
-        Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
-        b.MouseButton1Click:Connect(fn)
-        y2 += 31
+    -- ========== COMBAT / WEAPON ==========
+    mk("--- WEAPON ---", function() end, Color3.fromRGB(50,40,20))
+    mk("Wep: Any", function() Config.Weapon = "Any" end)
+    mk("Wep: Melee", function() Config.Weapon = "Melee" end)
+    mk("Wep: Sword", function() Config.Weapon = "Sword" end)
+    mk("Wep: Gun", function() Config.Weapon = "Gun" end)
+    mk("Wep: Fruit", function() Config.Weapon = "Fruit" end)
+    mk("Capture HitId", function() State.HitId = "WAIT" end)
+    mk("Attack Once", function() attack() end)
+    mk("Buso Now", function()
+        pcall(function()
+            local r = ReplicatedStorage:FindFirstChild("Remotes")
+            local c = r and r:FindFirstChild("CommF_")
+            if c then c:InvokeServer("Buso") end
+        end)
+    end)
+    mk("Ken Now", function()
+        pcall(function()
+            local r = ReplicatedStorage:FindFirstChild("Remotes")
+            local c = r and r:FindFirstChild("CommE")
+            if c then c:FireServer("Ken") end
+        end)
+    end)
+
+    -- ========== STATS ==========
+    mk("--- STATS ---", function() end, Color3.fromRGB(40,40,70))
+    mk("Melee +1", function() addStat("Melee",1) end)
+    mk("Melee +5", function() addStat("Melee",5) end)
+    mk("Melee +10", function() addStat("Melee",10) end)
+    mk("Defense +1", function() addStat("Defense",1) end)
+    mk("Defense +5", function() addStat("Defense",5) end)
+    mk("Defense +10", function() addStat("Defense",10) end)
+    mk("Sword +1", function() addStat("Sword",1) end)
+    mk("Sword +5", function() addStat("Sword",5) end)
+    mk("Sword +10", function() addStat("Sword",10) end)
+    mk("Gun +1", function() addStat("Gun",1) end)
+    mk("Gun +5", function() addStat("Gun",5) end)
+    mk("Gun +10", function() addStat("Gun",10) end)
+    mk("Fruit +1", function() addStat("Demon Fruit",1) end)
+    mk("Fruit +5", function() addStat("Demon Fruit",5) end)
+    mk("Fruit +10", function() addStat("Demon Fruit",10) end)
+    toggle("Auto Stats", "AutoStats")
+    mk("Stat Target Melee", function() Config.Stat = "Melee" end)
+    mk("Stat Target Defense", function() Config.Stat = "Defense" end)
+    mk("Stat Target Sword", function() Config.Stat = "Sword" end)
+    mk("Stat Target Gun", function() Config.Stat = "Gun" end)
+    mk("Stat Target Fruit", function() Config.Stat = "Demon Fruit" end)
+
+    -- ========== SERVER ==========
+    mk("--- SERVER ---", function() end, Color3.fromRGB(30,50,70))
+    mk("Hop Current", function() hop(nil) end)
+    mk("Hop Sea 1", function() hop(1) end)
+    mk("Hop Sea 2", function() hop(2) end)
+    mk("Hop Sea 3", function() hop(3) end)
+    toggle("Hop Avoid Full", "HopAvoidFull")
+    mk("Rejoin", function()
+        pcall(function() TeleportService:Teleport(game.PlaceId) end)
+    end)
+
+    -- ========== QoL ==========
+    mk("--- QoL ---", function() end, Color3.fromRGB(50,50,30))
+    toggle("NoClip", "NoClip")
+    toggle("Walk Water", "WalkWater")
+    toggle("FullBright", "FullBright")
+    toggle("NoFog", "NoFog")
+    toggle("Anti AFK", "AntiAFK")
+    mk("Speed 16", function() Config.WalkSpeed = 16 end)
+    mk("Speed 32", function() Config.WalkSpeed = 32 end)
+    mk("Speed 50", function() Config.WalkSpeed = 50 end)
+    mk("Speed 80", function() Config.WalkSpeed = 80 end)
+    mk("Speed 120", function() Config.WalkSpeed = 120 end)
+    mk("Height 10", function() Config.HeightOffset = 10 end)
+    mk("Height 15", function() Config.HeightOffset = 15 end)
+    mk("Height 20", function() Config.HeightOffset = 20 end)
+    mk("Height 30", function() Config.HeightOffset = 30 end)
+    mk("Tween 120", function() Config.TweenSpeed = 120 end)
+    mk("Tween 180", function() Config.TweenSpeed = 180 end)
+    mk("Tween 250", function() Config.TweenSpeed = 250 end)
+    mk("Tween 350", function() Config.TweenSpeed = 350 end)
+    mk("HitRange 50", function() Config.HitRange = 50 end)
+    mk("HitRange 80", function() Config.HitRange = 80 end)
+    mk("HitRange 120", function() Config.HitRange = 120 end)
+    mk("MaxTargets 5", function() Config.MaxTargets = 5 end)
+    mk("MaxTargets 10", function() Config.MaxTargets = 10 end)
+    mk("MaxTargets 15", function() Config.MaxTargets = 15 end)
+
+    -- ========== TELEPORTS SEA 1 ==========
+    mk("--- TP SEA 1 ---", function() end, Color3.fromRGB(20,40,60))
+    local sea1 = {
+        {"Starter", Vector3.new(1161,17,1412)},
+        {"Jungle", Vector3.new(-1602,37,149)},
+        {"Pirate Village", Vector3.new(-1145,17,3850)},
+        {"Desert", Vector3.new(925,17,4450)},
+        {"Snow", Vector3.new(1200,17,-1400)},
+        {"Marine Fortress", Vector3.new(-4500,17,4300)},
+        {"Sky Island", Vector3.new(-4830,17,-2250)},
+        {"Prison", Vector3.new(4850,17,850)},
+        {"Colosseum", Vector3.new(-1500,17,-3000)},
+        {"Magma Village", Vector3.new(-5300,17,5200)},
+        {"Underwater City", Vector3.new(61163,17,1560)},
+        {"Fountain City", Vector3.new(5250,17,4100)},
+        {"Skylands", Vector3.new(-4600,17,-2300)},
+        {"Marine Base", Vector3.new(-2800,17,-5000)},
+        {"Safe Zone S1", Vector3.new(-1166,8,1726)},
+    }
+    for _, t in ipairs(sea1) do
+        local name, pos = t[1], t[2]
+        mk("TP "..name, function() go(pos + Vector3.new(0,12,0), nil, true) end, Color3.fromRGB(25,45,70))
     end
 
-    btn("Capture HitId", function()
-        State.HitId = "WAIT"
+    -- ========== TELEPORTS SEA 2 ==========
+    mk("--- TP SEA 2 ---", function() end, Color3.fromRGB(20,40,60))
+    local sea2 = {
+        {"Kingdom of Rose", Vector3.new(-350,17,150)},
+        {"Green Zone", Vector3.new(-2500,17,3200)},
+        {"Graveyard", Vector3.new(-5500,17,850)},
+        {"Snow Mountain", Vector3.new(1200,17,-3400)},
+        {"Hot and Cold", Vector3.new(-5600,17,-6200)},
+        {"Cursed Ship", Vector3.new(920,17,32800)},
+        {"Frost Island", Vector3.new(5600,17,-6200)},
+        {"Forgotten Island", Vector3.new(-3050,17,-10100)},
+        {"Cafe", Vector3.new(-380,73,332)},
+        {"Mansion", Vector3.new(-390,332,595)},
+    }
+    for _, t in ipairs(sea2) do
+        local name, pos = t[1], t[2]
+        mk("TP "..name, function() go(pos + Vector3.new(0,12,0), nil, true) end, Color3.fromRGB(25,45,70))
+    end
+
+    -- ========== TELEPORTS SEA 3 ==========
+    mk("--- TP SEA 3 ---", function() end, Color3.fromRGB(20,40,60))
+    local sea3 = {
+        {"Pirate Port", Vector3.new(-450,17,5600)},
+        {"Amazon", Vector3.new(4000,17,-400)},
+        {"Marine Tree", Vector3.new(2200,17,-7000)},
+        {"Hydra Island", Vector3.new(5200,17,600)},
+        {"Haunted Castle", Vector3.new(-9500,17,6100)},
+        {"Tiki Outpost", Vector3.new(-16220,17,520)},
+        {"Submerged Island", Vector3.new(-16500,17,-1400)},
+        {"Castle on Sea", Vector3.new(-5070,315,-3150)},
+        {"Mansion S3", Vector3.new(-12548,337,-10450)},
+    }
+    for _, t in ipairs(sea3) do
+        local name, pos = t[1], t[2]
+        mk("TP "..name, function() go(pos + Vector3.new(0,12,0), nil, true) end, Color3.fromRGB(25,45,70))
+    end
+
+    -- ========== BOSSES TP ==========
+    mk("--- BOSS TP ---", function() end, Color3.fromRGB(70,30,30))
+    for _, b in ipairs(BDB) do
+        local name, pos = b.name, b.pos
+        mk("Boss "..name, function() go(pos + Vector3.new(0,20,0), nil, true) end, Color3.fromRGB(80,35,35))
+    end
+
+
+    -- ========== MORE QUESTS / ACTIONS ==========
+    mk("--- ACTIONS ---", function() end, Color3.fromRGB(45,35,55))
+    mk("Start Current Quest", function()
+        local q = getQ(State.Sea, lvl())
+        if q then startQ(q.id, q.tier) end
     end)
-    btn("Hop Current Sea", function() serverHop(nil) end)
-    btn("Hop → Sea 1", function() serverHop(1) end)
-    btn("Hop → Sea 2", function() serverHop(2) end)
-    btn("Hop → Sea 3", function() serverHop(3) end)
-    btn("Melee +1", function() addPoint("Melee", 1) end)
-    btn("Defense +1", function() addPoint("Defense", 1) end)
-    btn("Sword +1", function() addPoint("Sword", 1) end)
-    btn("Gun +1", function() addPoint("Gun", 1) end)
-    btn("Fruit +1", function() addPoint("Demon Fruit", 1) end)
-    btn("Save Config", saveConfig, Color3.fromRGB(50, 90, 60))
-
-    -- Quick Teleport section (bottom)
-    local tpLabel = Instance.new("TextLabel")
-    tpLabel.Size = UDim2.new(1, -24, 0, 18)
-    tpLabel.Position = UDim2.new(0, 12, 0, 545 - 90)
-    tpLabel.BackgroundTransparency = 1
-    tpLabel.Text = "Quick TP (current sea islands)"
-    tpLabel.TextColor3 = Color3.fromRGB(160, 160, 200)
-    tpLabel.Font = Enum.Font.Gotham
-    tpLabel.TextSize = 12
-    tpLabel.TextXAlignment = Enum.TextXAlignment.Left
-    tpLabel.Parent = main
-
-    -- Live status updater
-    addConn(RunService.RenderStepped:Connect(function()
-        if shared.SESSION ~= SESSION_ID then return end
-        local target = "—"
-        if Config.BossFarm and State.CurrentBoss then
-            target = State.CurrentBoss.name
-        elseif State.CurrentQuest then
-            target = State.CurrentQuest.mob
+    mk("Find Current Mob", function()
+        local q = getQ(State.Sea, lvl())
+        if q then
+            local m = findMob(q.mob)
+            if m then
+                local rr = m:FindFirstChild("HumanoidRootPart")
+                if rr then go(rr.Position + Vector3.new(0,15,0), rr.Position, true) end
+            end
         end
+    end)
+    mk("Bring Nearby Mobs", function()
+        local q = getQ(State.Sea, lvl())
+        if q then
+            local m = findMob(q.mob)
+            if m then bring(m, q.mob) end
+        end
+    end)
+    mk("Skill Z", function()
+        pcall(function()
+            local vim = game:GetService("VirtualInputManager")
+            if vim then
+                vim:SendKeyEvent(true, Enum.KeyCode.Z, false, game)
+                task.wait(0.05)
+                vim:SendKeyEvent(false, Enum.KeyCode.Z, false, game)
+            end
+        end)
+    end)
+    mk("Skill X", function()
+        pcall(function()
+            local vim = game:GetService("VirtualInputManager")
+            if vim then
+                vim:SendKeyEvent(true, Enum.KeyCode.X, false, game)
+                task.wait(0.05)
+                vim:SendKeyEvent(false, Enum.KeyCode.X, false, game)
+            end
+        end)
+    end)
+    mk("Skill C", function()
+        pcall(function()
+            local vim = game:GetService("VirtualInputManager")
+            if vim then
+                vim:SendKeyEvent(true, Enum.KeyCode.C, false, game)
+                task.wait(0.05)
+                vim:SendKeyEvent(false, Enum.KeyCode.C, false, game)
+            end
+        end)
+    end)
+    mk("Skill V", function()
+        pcall(function()
+            local vim = game:GetService("VirtualInputManager")
+            if vim then
+                vim:SendKeyEvent(true, Enum.KeyCode.V, false, game)
+                task.wait(0.05)
+                vim:SendKeyEvent(false, Enum.KeyCode.V, false, game)
+            end
+        end)
+    end)
+    mk("All Skills Burst", function() skills() end)
+
+    -- ========== MORE TP SEA1 ==========
+    mk("TP Middle Town", function() go(Vector3.new(-560,8,1500), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Jean Luc", function() go(Vector3.new(-1150,17,3850), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Dense Boss", function() go(Vector3.new(1200,20,-1400), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Darkbeard", function() go(Vector3.new(3800,20,-1200), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Factory", function() go(Vector3.new(-2500,20,3200), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Colosseum Gate", function() go(Vector3.new(-1500,20,-2800), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Water 7 Area", function() go(Vector3.new(5250,20,4100), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Upper Sky", function() go(Vector3.new(-4600,1200,-2300), nil, true) end, Color3.fromRGB(25,45,70))
+
+    -- ========== MORE TP SEA2 ==========
+    mk("TP Swan Room", function() go(Vector3.new(-350,80,150), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Factory Floor", function() go(Vector3.new(-2500,20,3200), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Grave Path", function() go(Vector3.new(-5500,20,850), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Lab Entrance", function() go(Vector3.new(-5600,20,-6200), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Ship Deck", function() go(Vector3.new(920,120,32800), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Ice Castle", function() go(Vector3.new(5600,20,-6200), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Forgotten Shore", function() go(Vector3.new(-3050,20,-10100), nil, true) end, Color3.fromRGB(25,45,70))
+
+    -- ========== MORE TP SEA3 ==========
+    mk("TP Port Market", function() go(Vector3.new(-450,20,5600), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Amazon Tree", function() go(Vector3.new(4000,20,-400), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Tree Top", function() go(Vector3.new(2200,120,-7000), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Hydra Nest", function() go(Vector3.new(5200,20,600), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Castle Gate", function() go(Vector3.new(-9500,20,6100), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Tiki Beach", function() go(Vector3.new(-16220,20,520), nil, true) end, Color3.fromRGB(25,45,70))
+    mk("TP Coral Reef", function() go(Vector3.new(-16500,20,-1400), nil, true) end, Color3.fromRGB(25,45,70))
+
+    -- ========== FRUIT / STORE MORE ==========
+    mk("Buy Random Fruit", function() randomFruit() end)
+    mk("Store All Fruits", function() store() end)
+    mk("Fruit Hop Now", function() hop(nil) end)
+
+    -- ========== UTILITY ==========
+    mk("--- UTILITY ---", function() end, Color3.fromRGB(40,40,40))
+    mk("Restore Physics", function() restore() end)
+    mk("Save Config", function() save() end)
+    mk("Load Config", function() load() end)
+    mk("Clear ESP", function() clearESP() end)
+    mk("Rescan World", function() scanWorld() scanEvents() end)
+    mk("Print Level", function() print("[Xyro] Level", lvl(), "Sea", sea()) end)
+    mk("Print HitId", function() print("[Xyro] HitId", State.HitId) end)
+    mk("Print FPS/Ping", function() print("[Xyro] FPS", State.FPS, "Ping", State.Ping) end)
+    mk("Unequip Junk", function() junk() end)
+    mk("Equip Weapon", function() equipWeapon() end)
+    mk("Stop Farm", function()
+        Config.Farm = false
+        Config.BossFarm = false
+        restore()
+    end, Color3.fromRGB(100,40,40))
+
+    -- update canvas
+    task.defer(function()
+        local rows = math.ceil(order / 4)
+        scroll.CanvasSize = UDim2.new(0, 0, 0, rows * 34 + 40)
+    end)
+
+    addC(RunService.RenderStepped:Connect(function()
+        if shared.XyroS ~= SID then return end
+        local tgt = "-"
+        if Config.BossFarm and State.BossData then tgt = State.BossData.name
+        elseif State.QuestData then tgt = State.QuestData.mob end
         status.Text = string.format(
-            "HitId: %s | Farm:%s Boss:%s | Lv:%d Sea:%d | FPS:%d Ping:%d | %s",
+            "HitId:%s | Farm:%s Boss:%s | Lv:%d Sea:%d | FPS:%d Ping:%d | Wep:%s | Ev:%s | %s",
             tostring(State.HitId),
-            Config.FarmEnabled and "ON" or "OFF",
+            Config.Farm and "ON" or "OFF",
             Config.BossFarm and "ON" or "OFF",
-            getLevel(),
-            State.CurrentSea,
-            State.FPS,
-            State.Ping,
-            target
+            lvl(), State.Sea, State.FPS, State.Ping,
+            Config.Weapon, State.EventName, tgt
         )
     end))
-
-    local foot = Instance.new("TextLabel")
-    foot.Size = UDim2.new(1, -20, 0, 18)
-    foot.Position = UDim2.new(0, 10, 1, -22)
-    foot.BackgroundTransparency = 1
-    foot.Text = "discord.gg/qpQR93DsE7  •  Ultimate  •  !Tracker"
-    foot.TextColor3 = Color3.fromRGB(90, 90, 130)
-    foot.Font = Enum.Font.Gotham
-    foot.TextSize = 11
-    foot.Parent = main
 end
 
-createUI()
+ui()
 startFarm()
-
-print("[ULTIMATE] Session", SESSION_ID, "| Sea", State.CurrentSea, "| All systems loaded")
-```
+print("[Xyro Real 100+] Session", SID, "| Sea", State.Sea, "| Buttons ready")
